@@ -6,7 +6,7 @@ const STR = {
   it: {
     tagline: "Registra una battaglia e rivedila al rallentatore, fotogramma per fotogramma.",
     record: "Registra", open: "Apri un video",
-    iosHint: "Su iPhone, per i 240 fps: registra in «Slow-mo» con l'app Fotocamera, poi tocca «Apri un video».",
+    iosHint: "Su iPhone, per i 240 fps: registra in «Slow-mo» con l'app Fotocamera, poi tocca «Apri un video». Per mettere un video o una foto nell'app Foto, tocca ⬇ o 📷 e scegli «Salva video» / «Salva immagine».",
     installHint: "Per averla come un'app: tocca Condividi → «Aggiungi alla schermata Home».",
     privacy: "🔒 Il video resta solo sul telefono, in memoria: niente viene caricato o salvato se non tocchi Salva.",
     back: "Indietro", newVideo: "Nuovo video", save: "Salva", share: "Condividi",
@@ -17,7 +17,10 @@ const STR = {
     loadFail: "Questo video non si può aprire nel browser.",
     noAudio: "Microfono non disponibile: registro senza audio.",
     shareFail: "Condivisione non disponibile su questo browser.",
-    photo: "Foto del fotogramma", photoSaved: "Foto del fotogramma salvata", photoFail: "Impossibile creare la foto",
+    photo: "Foto del fotogramma", photoFail: "Impossibile creare la foto",
+    savedGalleryVideo: "Video salvato in Download: lo trovi nella Galleria", savedGalleryPhoto: "Foto salvata in Download: la trovi nella Galleria",
+    savedVideo: "Video salvato nei download", savedPhoto: "Foto salvata nei download",
+    readyVideo: "Video pronto", readyPhoto: "Foto pronta", saveToPhotos: "Salva nelle Foto",
     menu: "Menu", about: "Informazioni", sourceCode: "Codice sorgente su GitHub", webApp: "App web",
     aboutText: "App gratuita e open source per rivedere le battaglie al rallentatore. Il codice, le versioni Android e le segnalazioni sono sul repository GitHub.",
     openRepo: "Apri il repository", license: "Licenza GNU GPL v3.0",
@@ -25,7 +28,7 @@ const STR = {
   en: {
     tagline: "Record a battle and replay it in slow motion, frame by frame.",
     record: "Record", open: "Open a video",
-    iosHint: "On iPhone, for 240 fps: record in “Slo-mo” with the Camera app, then tap “Open a video”.",
+    iosHint: "On iPhone, for 240 fps: record in “Slo-mo” with the Camera app, then tap “Open a video”. To put a video or photo in the Photos app, tap ⬇ or 📷 and choose “Save Video” / “Save Image”.",
     installHint: "To use it like an app: tap Share → “Add to Home Screen”.",
     privacy: "🔒 The video stays on your phone, in memory: nothing is uploaded or saved unless you tap Save.",
     back: "Back", newVideo: "New video", save: "Save", share: "Share",
@@ -36,7 +39,10 @@ const STR = {
     loadFail: "This video cannot be opened in the browser.",
     noAudio: "Microphone unavailable: recording without audio.",
     shareFail: "Sharing is not available in this browser.",
-    photo: "Frame photo", photoSaved: "Frame photo saved", photoFail: "Could not create the photo",
+    photo: "Frame photo", photoFail: "Could not create the photo",
+    savedGalleryVideo: "Video saved to Download: you'll find it in the Gallery", savedGalleryPhoto: "Photo saved to Download: you'll find it in the Gallery",
+    savedVideo: "Video saved to downloads", savedPhoto: "Photo saved to downloads",
+    readyVideo: "Video ready", readyPhoto: "Photo ready", saveToPhotos: "Save to Photos",
     menu: "Menu", about: "About", sourceCode: "Source code on GitHub", webApp: "Web app",
     aboutText: "Free, open-source app to review battles in slow motion. Source code, Android releases and issues are on the GitHub repository.",
     openRepo: "Open the repository", license: "GNU GPL v3.0 license",
@@ -439,14 +445,56 @@ $("#prevBtn").onclick = () => step(-1);
 $("#nextBtn").onclick = () => step(1);
 $("#btnNew").onclick = closePlayer;
 
-$("#btnSave").onclick = () => {
-  if (!current.blob) return;
+/*
+ * Saving so that the file shows up in the phone's gallery:
+ * - iPhone: a web page cannot write to Photos directly; the share sheet's "Save Video" / "Save Image" can.
+ * - Android: downloads go to the Download folder, which the Gallery app lists.
+ */
+const isAndroid = /Android/i.test(navigator.userAgent);
+
+function downloadFile(file) {
+  const url = URL.createObjectURL(file);
   const a = document.createElement("a");
-  a.href = current.url;
-  a.download = current.name;
+  a.href = url;
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+async function saveToGallery(file, kind) {
+  if (isIOS && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+    } catch (e) {
+      // Safari needs a fresh tap if preparing the file took too long: offer a button.
+      if (e && e.name === "NotAllowedError") offerSave(file, kind);
+    }
+    return;
+  }
+  downloadFile(file);
+  if (kind === "photo") toast(isAndroid ? T.savedGalleryPhoto : T.savedPhoto);
+  else toast(isAndroid ? T.savedGalleryVideo : T.savedVideo);
+}
+
+function offerSave(file, kind) {
+  $("#saveText").textContent = kind === "photo" ? T.readyPhoto : T.readyVideo;
+  $("#savePrompt").hidden = false;
+  $("#saveGo").onclick = () => {
+    $("#savePrompt").hidden = true;
+    navigator.share({ files: [file] }).catch(() => {});
+  };
+}
+$("#saveCancel").onclick = () => { $("#savePrompt").hidden = true; };
+
+$("#btnSave").onclick = () => {
+  if (!current.blob) return;
+  pause();
+  const file = current.blob instanceof File && current.blob.name === current.name
+    ? current.blob
+    : new File([current.blob], current.name, { type: current.blob.type || "video/mp4" });
+  saveToGallery(file, "video");
 };
 
 $("#btnShare").onclick = async () => {
@@ -473,20 +521,7 @@ async function saveFramePhoto() {
     const blob = await new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej()), "image/jpeg", 0.95));
     const name = `${current.name.replace(/\.[^.]+$/, "")}_frame${frameOf(pos) + 1}.jpg`;
     const file = new File([blob], name, { type: "image/jpeg" });
-    // On iPhone a download ends up in Files: the share sheet offers "Save Image" to Photos instead.
-    if (isIOS && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); } catch { /* cancelled */ }
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    toast(T.photoSaved);
+    await saveToGallery(file, "photo");
   } catch {
     toast(T.photoFail);
   }

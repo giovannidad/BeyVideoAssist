@@ -61,6 +61,8 @@ home screen (iPhone: Share → *Add to Home Screen*).
 - It can also record directly, but browsers only give the camera 30–60 fps: fine for a quick look,
   not as smooth as Slo-mo or the Android app.
 - Nothing is uploaded: the video stays in the page's memory until you save it.
+- **Saving to the gallery**: on iPhone tap ⬇ or 📷 and choose *Save Video* / *Save Image* to put it in Photos
+  (a web page cannot write to Photos directly). On Android the file goes to the *Download* folder, shown in the Gallery.
 
 Tried it on an iPhone? The [iPhone test page](https://giovannidad.github.io/BeyVideoAssist/iphone-test/)
 measures how well it works on your model — please send us the results.

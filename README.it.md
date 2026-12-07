@@ -64,6 +64,8 @@ alla schermata Home (iPhone: Condividi → *Aggiungi alla schermata Home*).
 - Può anche registrare direttamente, ma i browser danno alla fotocamera solo 30–60 fps: va bene per un'occhiata
   veloce, ma non è fluido come lo Slow-mo o l'app Android.
 - Niente viene caricato: il video resta nella memoria della pagina finché non lo salvi.
+- **Salvare in Galleria**: su iPhone tocca ⬇ o 📷 e scegli *Salva video* / *Salva immagine* per metterlo nell'app Foto
+  (una pagina web non può scrivere direttamente nelle Foto). Su Android il file va nella cartella *Download*, visibile in Galleria.
 
 L'hai provata su un iPhone? La [pagina di prova per iPhone](https://giovannidad.github.io/BeyVideoAssist/iphone-test/)
 misura come funziona sul tuo modello: mandaci i risultati.

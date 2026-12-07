@@ -12,6 +12,8 @@ versioning: [Semantic Versioning](https://semver.org/).
   · *Tasto foto del fotogramma: salva il fotogramma a schermo come JPEG a piena risoluzione (Android: `Pictures/BeyVideoAssist`).*
 - Menu (⋮) with an About page (version, license) and a link to the GitHub repository.
   · *Menu (⋮) con la pagina Informazioni (versione, licenza) e il link al repository GitHub.*
+- Web app: saved videos and photos go to the Photos app on iPhone (via *Save Video* / *Save Image*) and to the Gallery on Android.
+  · *App web: video e foto salvati finiscono nell'app Foto su iPhone (con* Salva video / Salva immagine*) e nella Galleria su Android.*
 - Web app (PWA) for iPhone and any browser: open a video (e.g. an iPhone Slo-mo) or record one, then replay it
   with the same speeds, jog wheel and zoom. Works offline once opened.
   · *App web (PWA) per iPhone e qualsiasi browser: apri un video (es. uno Slow-mo dell'iPhone) o registrane uno,

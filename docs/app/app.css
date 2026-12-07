@@ -113,6 +113,11 @@ a.big { text-decoration: none; }
 }
 .play-btn svg { width: 55%; height: 55%; }
 
+#savePrompt { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.45); display: grid; place-items: end center; padding: 16px; }
+.save-card { width: 100%; max-width: 420px; background: var(--surface); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; font-weight: 600; margin-bottom: env(safe-area-inset-bottom); }
+.save-card .row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.big.small-big { width: auto; padding: 12px 18px; font-size: 16px; }
+
 #toast {
   position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   background: #323232; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px;
