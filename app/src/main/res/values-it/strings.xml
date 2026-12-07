@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permission_title">Fotocamera e microfono</string>
+    <string name="permission_text">BeyVideoAssist ha bisogno della fotocamera e del microfono per registrare i tuoi video. I video non vengono salvati a meno che tu non tocchi Salva.</string>
+    <string name="permission_grant">Consenti</string>
+    <string name="permission_settings">Apri impostazioni</string>
+    <string name="camera_unavailable">Nessuna fotocamera posteriore disponibile su questo dispositivo.</string>
+    <string name="camera_error">Errore fotocamera: %1$s</string>
+    <string name="record">Registra</string>
+    <string name="stop">Stop</string>
+    <string name="capture_info">%1$d fps · %2$d×%3$d</string>
+    <string name="max_duration">Max %1$d s</string>
+    <string name="finishing">Chiusura video…</string>
+    <string name="new_video">Nuovo video</string>
+    <string name="save">Salva</string>
+    <string name="share">Condividi</string>
+    <string name="saved">Video salvato in Movies/BeyVideoAssist</string>
+    <string name="save_failed">Impossibile salvare il video</string>
+    <string name="share_chooser">Condividi video</string>
+    <string name="play">Riproduci</string>
+    <string name="pause">Pausa</string>
+    <string name="prev_frame">Fotogramma precedente</string>
+    <string name="next_frame">Fotogramma successivo</string>
+    <string name="jog_hint">Gira la rotella per muoverti fotogramma per fotogramma</string>
+    <string name="zoom_reset_hint">Doppio tocco per ripristinare lo zoom</string>
+    <string name="video_error">Impossibile riprodurre il video</string>
+</resources>

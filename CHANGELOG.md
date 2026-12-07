@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/),
+versioning: [Semantic Versioning](https://semver.org/).
+
+*Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
+
+## [0.1.0] — 2026-12-07
+
+First public release · *Prima versione pubblica*
+
+### Added · Aggiunto
+- High-speed recording with the rear camera at the best supported frame rate (240/120/60/30 fps), with audio, max 60 s.
+  · *Registrazione ad alta velocità con la fotocamera posteriore alla massima frequenza supportata (240/120/60/30 fps), con audio, massimo 60 s.*
+- Playback at 0.1×, ¼×, ½×, 1×, 2×, 4×, 8× with audio pitch following the speed.
+  · *Riproduzione a 0.1×, ¼×, ½×, 1×, 2×, 4×, 8× con l'audio che segue la velocità.*
+- Jog wheel with frame-by-frame steps, acceleration and haptic feedback; previous/next frame buttons; timeline.
+  · *Rotella con avanzamento fotogramma per fotogramma, accelerazione e vibrazione; tasti fotogramma precedente/successivo; barra del tempo.*
+- Pinch to zoom and pan during playback.
+  · *Zoom e spostamento con due dita durante la riproduzione.*
+- Temporary private storage: the video is deleted automatically unless saved.
+  · *Memoria privata temporanea: il video viene cancellato automaticamente se non lo salvi.*
+- Save to gallery (`Movies/BeyVideoAssist`) and share.
+  · *Salvataggio in Galleria (`Movies/BeyVideoAssist`) e condivisione.*
+- Portrait-only UI, light/dark theme, English and Italian.
+  · *Interfaccia solo verticale, tema chiaro/scuro, inglese e italiano.*
+
+[0.1.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.1.0

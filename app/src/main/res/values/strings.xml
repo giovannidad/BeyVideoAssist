@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">BeyVideoAssist</string>
+    <string name="permission_title">Camera and microphone</string>
+    <string name="permission_text">BeyVideoAssist needs the camera and the microphone to record your videos. Videos are not saved unless you tap Save.</string>
+    <string name="permission_grant">Allow</string>
+    <string name="permission_settings">Open settings</string>
+    <string name="camera_unavailable">No rear camera available on this device.</string>
+    <string name="camera_error">Camera error: %1$s</string>
+    <string name="record">Record</string>
+    <string name="stop">Stop</string>
+    <string name="capture_info">%1$d fps · %2$d×%3$d</string>
+    <string name="max_duration">Max %1$d s</string>
+    <string name="finishing">Finishing video…</string>
+    <string name="new_video">New video</string>
+    <string name="save">Save</string>
+    <string name="share">Share</string>
+    <string name="saved">Video saved to Movies/BeyVideoAssist</string>
+    <string name="save_failed">Could not save the video</string>
+    <string name="share_chooser">Share video</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="prev_frame">Previous frame</string>
+    <string name="next_frame">Next frame</string>
+    <string name="jog_hint">Turn the wheel to move frame by frame</string>
+    <string name="zoom_reset_hint">Double tap to reset zoom</string>
+    <string name="video_error">Could not play the video</string>
+</resources>

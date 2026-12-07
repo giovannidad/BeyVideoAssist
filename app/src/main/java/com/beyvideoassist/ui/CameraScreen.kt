@@ -1,0 +1,249 @@
+package com.beyvideoassist.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraManager
+import android.os.SystemClock
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.beyvideoassist.R
+import com.beyvideoassist.VideoFiles
+import com.beyvideoassist.recorder.CaptureConfigChooser
+import com.beyvideoassist.recorder.VideoRecorder
+import kotlinx.coroutines.delay
+import java.io.File
+
+private const val MAX_DURATION_MS = 60_000L
+
+@Composable
+fun CameraScreen(onRecorded: (File, Int) -> Unit) {
+    val context = LocalContext.current
+    val config = remember {
+        CaptureConfigChooser.choose(context.getSystemService(CameraManager::class.java))
+    }
+    if (config == null) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.camera_unavailable), color = Color.White, modifier = Modifier.padding(32.dp))
+        }
+        return
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumed by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> resumed = true
+                Lifecycle.Event.ON_PAUSE -> resumed = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    var surface by remember { mutableStateOf<Surface?>(null) }
+    var recorder by remember { mutableStateOf<VideoRecorder?>(null) }
+    var file by remember { mutableStateOf<File?>(null) }
+    var ready by remember { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var startedAt by remember { mutableLongStateOf(0L) }
+    var elapsedMs by remember { mutableLongStateOf(0L) }
+    var sessionKey by remember { mutableIntStateOf(0) }
+    val errorFormat = stringResource(R.string.camera_error)
+
+    val listener = remember {
+        object : VideoRecorder.Listener {
+            override fun onReady() { ready = true; error = null }
+            override fun onError(message: String) { error = errorFormat.format(message) }
+        }
+    }
+
+    fun finish(r: VideoRecorder, f: File) {
+        finishing = true
+        r.stopRecording { ok ->
+            finishing = false
+            recording = false
+            if (ok) onRecorded(f, config.fps) else sessionKey++ // reopen the camera
+        }
+    }
+
+    // Camera open while the screen is visible and the preview surface exists.
+    DisposableEffect(surface, resumed, sessionKey) {
+        val s = surface
+        if (s == null || !resumed) return@DisposableEffect onDispose { }
+        val f = VideoFiles.newVideoFile(context)
+        val audio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        val r = VideoRecorder(context, config, f, audio)
+        recorder = r
+        file = f
+        ready = false
+        r.open(s, listener)
+        onDispose {
+            // Leaving while recording (e.g. a phone call): keep what was recorded.
+            if (r.isRecording) finish(r, f)
+            r.close()
+            recorder = null
+            ready = false
+        }
+    }
+
+    // Timer + automatic stop at the maximum duration.
+    LaunchedEffect(recording) {
+        while (recording) {
+            elapsedMs = SystemClock.elapsedRealtime() - startedAt
+            if (elapsedMs >= MAX_DURATION_MS && !finishing) {
+                val r = recorder
+                val f = file
+                if (r != null && f != null) finish(r, f)
+            }
+            delay(50)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        val w = config.size.width.toFloat()
+        val h = config.size.height.toFloat()
+        val aspect = if (config.sensorOrientation % 180 == 90) h / w else w / h
+        AndroidView(
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect),
+            factory = { ctx ->
+                SurfaceView(ctx).apply {
+                    holder.setFixedSize(config.size.width, config.size.height)
+                    holder.addCallback(object : SurfaceHolder.Callback {
+                        override fun surfaceCreated(holder: SurfaceHolder) = Unit
+                        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                            if (width == config.size.width && height == config.size.height) {
+                                surface = holder.surface
+                            }
+                        }
+                        override fun surfaceDestroyed(holder: SurfaceHolder) { surface = null }
+                    })
+                }
+            },
+        )
+
+        // Top: capture mode, or timer while recording.
+        Row(
+            Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(top = 12.dp)
+                .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.55f))
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (recording) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(Color.Red))
+                Spacer(Modifier.width(8.dp))
+                Text(formatTime(elapsedMs), color = Color.White, fontWeight = FontWeight.Bold)
+                Text("  / ${MAX_DURATION_MS / 1000}s", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+            } else {
+                Text(
+                    stringResource(R.string.capture_info, config.fps, config.size.width, config.size.height),
+                    color = Color.White,
+                )
+            }
+        }
+
+        error?.let {
+            Text(
+                it, color = Color.White,
+                modifier = Modifier.align(Alignment.Center).padding(32.dp)
+                    .background(Color.Black.copy(alpha = 0.7f)).padding(12.dp),
+            )
+        }
+
+        // Bottom: record / stop button.
+        Column(
+            Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (finishing) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(80.dp))
+                Text(stringResource(R.string.finishing), color = Color.White)
+            } else {
+                val label = stringResource(if (recording) R.string.stop else R.string.record)
+                Box(
+                    Modifier.size(84.dp).clip(CircleShape).border(5.dp, Color.White, CircleShape)
+                        .semantics { contentDescription = label }
+                        .clickable(enabled = ready) {
+                            val r = recorder ?: return@clickable
+                            val f = file ?: return@clickable
+                            if (!recording) {
+                                r.startRecording(listener)
+                                startedAt = SystemClock.elapsedRealtime()
+                                elapsedMs = 0
+                                recording = true
+                            } else {
+                                finish(r, f)
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val inner = if (recording) Modifier.size(32.dp).clip(RoundedCornerShape(6.dp))
+                    else Modifier.size(64.dp).clip(CircleShape)
+                    Box(inner.background(if (ready) Color(0xFFE53935) else Color.Gray))
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+        }
+    }
+}
+
+internal fun formatTime(ms: Long): String {
+    val total = ms.coerceAtLeast(0)
+    val min = total / 60_000
+    val sec = (total / 1000) % 60
+    val milli = total % 1000
+    return "%02d:%02d.%03d".format(min, sec, milli)
+}

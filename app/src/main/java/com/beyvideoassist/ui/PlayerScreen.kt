@@ -1,0 +1,346 @@
+package com.beyvideoassist.ui
+
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.view.TextureView
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
+import com.beyvideoassist.R
+import com.beyvideoassist.VideoFiles
+import com.beyvideoassist.player.FrameSeeker
+import kotlinx.coroutines.launch
+import java.io.File
+import kotlin.math.roundToLong
+
+private val SPEEDS = listOf(0.1f, 0.25f, 0.5f, 1f, 2f, 4f, 8f)
+
+@Composable
+fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val player = remember(file) {
+        ExoPlayer.Builder(context)
+            .setSeekParameters(SeekParameters.EXACT) // frame-accurate
+            .build().apply {
+                setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+                repeatMode = Player.REPEAT_MODE_ONE
+                playWhenReady = false
+                prepare()
+            }
+    }
+    val seeker = remember(player) { FrameSeeker(player, scope) }
+
+    var isPlaying by remember { mutableStateOf(false) }
+    var speed by remember { mutableFloatStateOf(1f) }
+    var durationMs by remember { mutableLongStateOf(0L) }
+    var positionMs by remember { mutableLongStateOf(0L) }
+    var aspect by remember { mutableFloatStateOf(9f / 16f) }
+    var failed by remember { mutableStateOf(false) }
+
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+            override fun onPlaybackStateChanged(state: Int) {
+                if (player.duration > 0) durationMs = player.duration
+            }
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    aspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                }
+            }
+            override fun onRenderedFirstFrame() = seeker.onFrameShown()
+            override fun onPlayerError(error: PlaybackException) { failed = true }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { player.pause() }
+
+    // Follow the playhead every display frame (cheap: just reads a number).
+    LaunchedEffect(player) {
+        while (true) {
+            withFrameNanos { }
+            positionMs = if (seeker.busy && seeker.targetMs >= 0) seeker.targetMs else player.currentPosition
+        }
+    }
+
+    val frameMs = 1000.0 / fps
+    fun currentFrame(): Long {
+        val base = if (seeker.busy && seeker.targetMs >= 0) seeker.targetMs else player.currentPosition
+        return (base / frameMs).roundToLong()
+    }
+    fun stepFrames(n: Int) {
+        player.pause()
+        val lastFrame = (durationMs / frameMs).toLong().coerceAtLeast(0)
+        val target = (currentFrame() + n).coerceIn(0, lastFrame)
+        seeker.seekTo((target * frameMs).toLong())
+    }
+    fun play(newSpeed: Float = speed) {
+        speed = newSpeed
+        // Pitch follows speed: slowed-down audio sounds deeper, like a slowed tape.
+        player.playbackParameters = PlaybackParameters(newSpeed, newSpeed)
+        seeker.reset()
+        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+        player.play()
+    }
+    fun togglePlay() { if (player.isPlaying) player.pause() else play() }
+
+    // Saving needs a permission only before Android 10.
+    var savePending by remember { mutableStateOf(false) }
+    val savedMsg = stringResource(R.string.saved)
+    val failedMsg = stringResource(R.string.save_failed)
+    fun doSave() = scope.launch {
+        val ok = VideoFiles.saveToGallery(context, file)
+        Toast.makeText(context, if (ok) savedMsg else failedMsg, Toast.LENGTH_SHORT).show()
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && savePending) doSave() else if (!granted) Toast.makeText(context, failedMsg, Toast.LENGTH_SHORT).show()
+        savePending = false
+    }
+    fun save() {
+        val perm = VideoFiles.legacyWritePermission
+        if (perm != null && ContextCompat.checkSelfPermission(context, perm) != PackageManager.PERMISSION_GRANTED) {
+            savePending = true
+            permLauncher.launch(perm)
+        } else {
+            doSave()
+        }
+    }
+
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        // ---------------- top bar
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = { player.pause(); onNewVideo() }) {
+                Icon(painterResource(R.drawable.ic_videocam), contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.new_video))
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { save() }) {
+                Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.save))
+            }
+            IconButton(onClick = { player.pause(); VideoFiles.share(context, file) }) {
+                Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share))
+            }
+        }
+
+        // ---------------- video with pinch zoom
+        ZoomableVideo(
+            player = player,
+            aspect = aspect,
+            onTap = { togglePlay() },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
+        if (failed) {
+            Text(
+                stringResource(R.string.video_error), color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(8.dp),
+            )
+        }
+
+        // ---------------- time + slider
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+            Text(formatTime(positionMs), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+            Spacer(Modifier.weight(1f))
+            Text(
+                "#${(positionMs / frameMs).roundToLong()} · $fps fps",
+                fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(formatTime(durationMs), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+        }
+        Slider(
+            value = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
+            onValueChange = {
+                player.pause()
+                seeker.seekTo((it * durationMs).toLong())
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(32.dp),
+        )
+
+        // ---------------- speeds (tap = play at that speed)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            SPEEDS.forEach { s ->
+                FilterChip(
+                    selected = speed == s,
+                    onClick = { play(s) },
+                    label = { Text(speedLabel(s), fontSize = 12.sp, maxLines = 1) },
+                    colors = FilterChipDefaults.filterChipColors(),
+                    modifier = Modifier.padding(horizontal = 1.dp),
+                )
+            }
+        }
+
+        // ---------------- jog wheel with frame buttons and play/pause in the middle
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            IconButton(onClick = { stepFrames(-1) }, modifier = Modifier.size(56.dp)) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_left),
+                    contentDescription = stringResource(R.string.prev_frame),
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+            JogWheel(
+                modifier = Modifier.size(200.dp),
+                onTouchStart = { player.pause() },
+                onStep = { stepFrames(it) },
+            ) {
+                FilledIconButton(
+                    onClick = { togglePlay() },
+                    modifier = Modifier.size(72.dp),
+                    shape = CircleShape,
+                    colors = IconButtonDefaults.filledIconButtonColors(),
+                ) {
+                    Icon(
+                        painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                        contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            }
+            IconButton(onClick = { stepFrames(1) }, modifier = Modifier.size(56.dp)) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = stringResource(R.string.next_frame),
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+private fun speedLabel(s: Float): String = when (s) {
+    0.1f -> "0.1×"
+    0.25f -> "¼×"
+    0.5f -> "½×"
+    else -> "${s.toInt()}×"
+}
+
+/** Video surface with pinch-to-zoom, pan, double tap to reset and single tap for play/pause. */
+@Composable
+private fun ZoomableVideo(player: ExoPlayer, aspect: Float, onTap: () -> Unit, modifier: Modifier) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    var box by remember { mutableStateOf(IntSize.Zero) }
+
+    fun clamp(o: Offset, s: Float): Offset {
+        val maxX = box.width * (s - 1f) / 2f
+        val maxY = box.height * (s - 1f) / 2f
+        return Offset(o.x.coerceIn(-maxX, maxX), o.y.coerceIn(-maxY, maxY))
+    }
+
+    Box(
+        modifier
+            .background(Color.Black)
+            .clipToBounds()
+            .onSizeChanged { box = it }
+            .pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    val s = (scale * zoom).coerceIn(1f, 8f)
+                    scale = s
+                    offset = clamp(offset + pan, s)
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onTap() },
+                    onDoubleTap = { scale = 1f; offset = Offset.Zero },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        AndroidView(
+            factory = { ctx -> TextureView(ctx).also { player.setVideoTextureView(it) } },
+            onRelease = { player.clearVideoTextureView(it) },
+            modifier = Modifier
+                .aspectRatio(aspect)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offset.x
+                    translationY = offset.y
+                },
+        )
+    }
+}
