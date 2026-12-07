@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>BeyVideoAssist · iPhone test</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#5f6b7a; --accent:#d32f2f; --ok:#2e7d32; --warn:#b26a00; --bad:#c62828; --line:#dde2e8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1216; --card:#1a1f26; --fg:#e8ecf1; --muted:#9aa6b4; --line:#2c333d; --ok:#66bb6a; --warn:#ffb74d; --bad:#ef5350; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:640px; margin:0 auto; padding:16px 16px 48px; }
+  h1 { font-size:22px; margin:8px 0 4px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:12px 0; }
+  .card h2 { font-size:17px; margin:0 0 8px; }
+  ol { margin:0; padding-left:20px; }
+  button, label.btn { display:inline-block; font:inherit; font-weight:600; border:0; border-radius:10px; padding:12px 16px; background:var(--accent); color:#fff; cursor:pointer; text-align:center; }
+  button.secondary { background:transparent; color:var(--accent); border:1.5px solid var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  input[type=file] { display:none; }
+  video { width:100%; max-height:50vh; background:#000; border-radius:10px; margin-top:12px; display:none; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  td { padding:6px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { color:var(--muted); width:52%; padding-right:8px; }
+  .verdict { font-weight:700; padding:12px; border-radius:10px; margin-top:12px; display:none; }
+  .v-ok { background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
+  .v-warn { background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--warn); }
+  .v-bad { background:color-mix(in srgb, var(--bad) 16%, transparent); color:var(--bad); }
+  .status { color:var(--muted); font-size:14px; margin-top:8px; min-height:1.4em; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .note { font-size:13px; color:var(--muted); }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; background:var(--bg); border-radius:8px; padding:10px; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>BeyVideoAssist · iPhone test</h1>
+  <p class="sub" data-i18n="sub"></p>
+
+  <div class="card">
+    <h2 data-i18n="howTitle"></h2>
+    <ol>
+      <li data-i18n="how1"></li>
+      <li data-i18n="how2"></li>
+      <li data-i18n="how3"></li>
+      <li data-i18n="how4"></li>
+    </ol>
+    <p class="note" data-i18n="privacy"></p>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="t1Title"></h2>
+    <label class="btn" for="file" data-i18n="pick"></label>
+    <input id="file" type="file" accept="video/*">
+    <video id="video" playsinline muted preload="auto"></video>
+    <div class="status" id="status1"></div>
+    <table id="res1"></table>
+    <div class="verdict" id="verdict1"></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="t2Title"></h2>
+    <p class="note" data-i18n="t2Note"></p>
+    <button id="camBtn" class="secondary" data-i18n="camBtn"></button>
+    <div class="status" id="status2"></div>
+    <table id="res2"></table>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="sendTitle"></h2>
+    <p class="note" data-i18n="sendNote"></p>
+    <div class="row">
+      <button id="copyBtn" data-i18n="copy"></button>
+      <button id="issueBtn" class="secondary" data-i18n="issue"></button>
+    </div>
+    <div class="status" id="status3"></div>
+    <pre id="report"></pre>
+  </div>
+</main>
+
+<script>
+"use strict";
+const STR = {
+  it: {
+    sub: "Pagina di prova: misura se un iPhone può fare da lettore al rallentatore per i video Slow-mo. Non serve installare nulla.",
+    howTitle: "Come fare",
+    how1: "Apri l'app Fotocamera, scegli «Slow-mo» e registra 5–10 secondi di qualcosa che si muove veloce.",
+    how2: "Torna qui e tocca «Scegli un video Slow-mo», poi seleziona quel video.",
+    how3: "Aspetta circa 15 secondi: la pagina riproduce un tratto al rallentatore e fa dei salti per misurare la velocità. Tieni la pagina aperta e lo schermo acceso.",
+    how4: "Tocca «Copia risultati» e mandali, oppure apri una segnalazione su GitHub.",
+    privacy: "🔒 Il video non lascia mai il telefono: tutto viene analizzato qui nella pagina, niente viene caricato.",
+    t1Title: "1 · Video Slow-mo dalla Galleria",
+    pick: "Scegli un video Slow-mo",
+    t2Title: "2 · Fotocamera dal browser (facoltativo)",
+    t2Note: "Chiede l'accesso alla fotocamera solo per leggere quanti fotogrammi al secondo concede Safari. Non registra nulla.",
+    camBtn: "Prova la fotocamera",
+    sendTitle: "3 · Invia i risultati",
+    sendNote: "I risultati contengono solo numeri tecnici e il modello di browser, nessuna immagine.",
+    copy: "Copia risultati",
+    issue: "Apri segnalazione su GitHub",
+    copied: "Copiato ✓",
+    copyFail: "Copia non riuscita: seleziona il testo qui sotto e copialo a mano.",
+    loading: "Carico il video…",
+    measuring: "Riproduco a 0.1× per contare i fotogrammi…",
+    seeking: "Provo i salti (come la rotella)…",
+    stepping: "Provo l'avanzamento fotogramma per fotogramma…",
+    done: "Fatto.",
+    noRvfc: "Questo browser non permette di contare i fotogrammi (requestVideoFrameCallback mancante). Aggiorna iOS.",
+    loadFail: "Il browser non riesce ad aprire questo video.",
+    fileName: "File", fileType: "Tipo", fileSize: "Dimensione", resolution: "Risoluzione", duration: "Durata",
+    fps: "Fotogrammi al secondo (misurati)", framesCounted: "Fotogrammi contati",
+    rateMin: "Velocità 0.1× accettata", pitch: "Audio che rallenta (preservesPitch)",
+    seekAvg: "Salto: tempo medio", seekMax: "Salto: tempo massimo", stepAvg: "Fotogramma successivo: tempo medio",
+    yes: "sì", no: "no",
+    vOk: "✅ Ottimo: il video arriva a {fps} fps e i salti sono veloci. Una PWA lettore funzionerebbe bene.",
+    vSlowSeek: "⚠️ Il video arriva a {fps} fps, ma i salti sono lenti ({ms} ms): la rotella non sarebbe fluida.",
+    vLowFps: "❌ Il video arriva solo a {fps} fps: iOS lo ha convertito prima di passarlo alla pagina. Il rallentatore vero si perde.",
+    camFps: "Fps massimi concessi", camRes: "Risoluzione", camAsk: "Fps richiesti", camDenied: "Accesso alla fotocamera negato o non disponibile.",
+    camWorking: "Apro la fotocamera…",
+  },
+  en: {
+    sub: "Test page: measures whether an iPhone can work as a slow-motion player for Slo-mo videos. Nothing to install.",
+    howTitle: "How to",
+    how1: "Open the Camera app, choose “Slo-mo” and record 5–10 seconds of something fast.",
+    how2: "Come back here, tap “Pick a Slo-mo video” and select that video.",
+    how3: "Wait about 15 seconds: the page plays a slice in slow motion and seeks around to measure speed. Keep the page open and the screen on.",
+    how4: "Tap “Copy results” and send them, or open an issue on GitHub.",
+    privacy: "🔒 The video never leaves the phone: everything is analysed here in the page, nothing is uploaded.",
+    t1Title: "1 · Slo-mo video from Photos",
+    pick: "Pick a Slo-mo video",
+    t2Title: "2 · Camera from the browser (optional)",
+    t2Note: "Asks for camera access only to read how many frames per second Safari allows. Nothing is recorded.",
+    camBtn: "Test the camera",
+    sendTitle: "3 · Send the results",
+    sendNote: "The results contain only technical numbers and the browser model, no images.",
+    copy: "Copy results",
+    issue: "Open a GitHub issue",
+    copied: "Copied ✓",
+    copyFail: "Copy failed: select the text below and copy it by hand.",
+    loading: "Loading the video…",
+    measuring: "Playing at 0.1× to count frames…",
+    seeking: "Testing seeks (like the jog wheel)…",
+    stepping: "Testing frame-by-frame stepping…",
+    done: "Done.",
+    noRvfc: "This browser cannot count frames (requestVideoFrameCallback missing). Please update iOS.",
+    loadFail: "The browser cannot open this video.",
+    fileName: "File", fileType: "Type", fileSize: "Size", resolution: "Resolution", duration: "Duration",
+    fps: "Frames per second (measured)", framesCounted: "Frames counted",
+    rateMin: "0.1× speed accepted", pitch: "Audio slows down (preservesPitch)",
+    seekAvg: "Seek: average time", seekMax: "Seek: worst time", stepAvg: "Next frame: average time",
+    yes: "yes", no: "no",
+    vOk: "✅ Great: the video arrives at {fps} fps and seeks are fast. A player PWA would work well.",
+    vSlowSeek: "⚠️ The video arrives at {fps} fps, but seeks are slow ({ms} ms): the jog wheel would not be smooth.",
+    vLowFps: "❌ The video arrives at only {fps} fps: iOS converted it before handing it to the page. True slow motion is lost.",
+    camFps: "Max fps allowed", camRes: "Resolution", camAsk: "Fps requested", camDenied: "Camera access denied or unavailable.",
+    camWorking: "Opening the camera…",
+  },
+};
+const lang = (navigator.language || "en").toLowerCase().startsWith("it") ? "it" : "en";
+const T = STR[lang];
+document.documentElement.lang = lang;
+document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = T[el.dataset.i18n]; });
+
+const $ = id => document.getElementById(id);
+const video = $("video");
+const results = { page: "iphone-test v1", userAgent: navigator.userAgent, screen: `${screen.width}x${screen.height}@${devicePixelRatio}` };
+
+function setRows(table, rows) {
+  table.innerHTML = "";
+  for (const [k, v] of rows) {
+    const tr = table.insertRow();
+    tr.insertCell().textContent = k;
+    tr.insertCell().textContent = v;
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
+const mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+
+function once(target, ev, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => { target.removeEventListener(ev, h); reject(new Error("timeout " + ev)); }, timeoutMs);
+    const h = () => { clearTimeout(t); resolve(); };
+    target.addEventListener(ev, h, { once: true });
+  });
+}
+
+// Waits until a new frame for the current position is actually presented.
+function nextPresented(timeoutMs = 3000) {
+  return new Promise(resolve => {
+    let done = false;
+    const t = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
+    video.requestVideoFrameCallback((now, meta) => { if (!done) { done = true; clearTimeout(t); resolve(meta); } });
+  });
+}
+
+async function seekTo(time) {
+  const t0 = performance.now();
+  const presented = nextPresented();
+  video.currentTime = time;
+  await once(video, "seeked", 5000).catch(() => {});
+  await presented;
+  return performance.now() - t0;
+}
+
+async function measureFps() {
+  // Play a slice from the middle at 0.1x and collect the media times of presented frames.
+  const start = Math.max(0, video.duration * 0.4);
+  await seekTo(start);
+  video.playbackRate = 0.1;
+  results.rate01 = Math.abs(video.playbackRate - 0.1) < 1e-6;
+  const times = new Set();
+  let running = true;
+  const cb = (now, meta) => { times.add(Math.round(meta.mediaTime * 1e6)); if (running) video.requestVideoFrameCallback(cb); };
+  video.requestVideoFrameCallback(cb);
+  await video.play().catch(() => {});
+  await sleep(4000);
+  running = false;
+  video.pause();
+  const sorted = [...times].sort((a, b) => a - b).map(us => us / 1e6);
+  const deltas = [];
+  for (let i = 1; i < sorted.length; i++) {
+    const d = sorted[i] - sorted[i - 1];
+    if (d > 0) deltas.push(d);
+  }
+  // The smallest common interval is the true frame duration (larger gaps = frames the display skipped).
+  const md = median(deltas.filter(d => d <= median(deltas) * 1.01));
+  return { fps: md > 0 ? 1 / md : NaN, counted: sorted.length };
+}
+
+async function measureSeeks(fps) {
+  video.playbackRate = 1;
+  const seeks = [];
+  for (let i = 0; i < 12; i++) {
+    const t = Math.random() * Math.max(0, video.duration - 0.2);
+    seeks.push(await seekTo(t));
+  }
+  $("status1").textContent = T.stepping;
+  const steps = [];
+  const frame = 1 / (fps > 0 ? fps : 30);
+  let t = video.duration * 0.3;
+  for (let i = 0; i < 20 && t < video.duration - frame; i++) {
+    t += frame;
+    steps.push(await seekTo(t));
+  }
+  return { seekAvg: mean(seeks), seekMax: Math.max(...seeks), stepAvg: mean(steps) };
+}
+
+$("file").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $("verdict1").style.display = "none";
+  setRows($("res1"), []);
+  if (!("requestVideoFrameCallback" in HTMLVideoElement.prototype)) {
+    $("status1").textContent = T.noRvfc;
+    results.error = "no requestVideoFrameCallback";
+    renderReport();
+    return;
+  }
+  $("status1").textContent = T.loading;
+  video.src = URL.createObjectURL(file);
+  video.style.display = "block";
+  try {
+    await once(video, "loadeddata", 15000);
+  } catch {
+    $("status1").textContent = T.loadFail;
+    results.error = "load failed: " + file.type;
+    renderReport();
+    return;
+  }
+  results.video = {
+    type: file.type || "?", sizeMB: +(file.size / 1048576).toFixed(1),
+    width: video.videoWidth, height: video.videoHeight, duration: +video.duration.toFixed(2),
+  };
+  results.preservesPitch = "preservesPitch" in video || "webkitPreservesPitch" in video;
+  try { video.preservesPitch = false; video.webkitPreservesPitch = false; } catch {}
+
+  $("status1").textContent = T.measuring;
+  const { fps, counted } = await measureFps();
+  $("status1").textContent = T.seeking;
+  const s = await measureSeeks(fps);
+  Object.assign(results.video, { fps: +fps.toFixed(1), framesCounted: counted,
+    seekAvgMs: Math.round(s.seekAvg), seekMaxMs: Math.round(s.seekMax), stepAvgMs: Math.round(s.stepAvg) });
+  $("status1").textContent = T.done;
+
+  const v = results.video;
+  setRows($("res1"), [
+    [T.fileName, file.name], [T.fileType, v.type], [T.fileSize, v.sizeMB + " MB"],
+    [T.resolution, `${v.width}×${v.height}`], [T.duration, v.duration + " s"],
+    [T.fps, isFinite(v.fps) ? v.fps : "?"], [T.framesCounted, counted],
+    [T.rateMin, results.rate01 ? T.yes : T.no], [T.pitch, results.preservesPitch ? T.yes : T.no],
+    [T.seekAvg, v.seekAvgMs + " ms"], [T.seekMax, v.seekMaxMs + " ms"], [T.stepAvg, v.stepAvgMs + " ms"],
+  ]);
+  const vd = $("verdict1");
+  const fpsTxt = isFinite(v.fps) ? Math.round(v.fps) : "?";
+  if (!(v.fps >= 100)) { vd.className = "verdict v-bad"; vd.textContent = T.vLowFps.replace("{fps}", fpsTxt); }
+  else if (v.stepAvgMs > 80) { vd.className = "verdict v-warn"; vd.textContent = T.vSlowSeek.replace("{fps}", fpsTxt).replace("{ms}", v.stepAvgMs); }
+  else { vd.className = "verdict v-ok"; vd.textContent = T.vOk.replace("{fps}", fpsTxt); }
+  vd.style.display = "block";
+  results.verdict = vd.className.replace("verdict ", "");
+  renderReport();
+});
+
+$("camBtn").addEventListener("click", async () => {
+  $("status2").textContent = T.camWorking;
+  const out = { requested: 240 };
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment", frameRate: { ideal: 240 }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    const track = stream.getVideoTracks()[0];
+    const st = track.getSettings();
+    const caps = track.getCapabilities ? track.getCapabilities() : {};
+    out.settingsFps = st.frameRate; out.width = st.width; out.height = st.height;
+    out.maxFps = caps.frameRate ? caps.frameRate.max : null;
+    setRows($("res2"), [
+      [T.camAsk, 240], [T.camFps, out.maxFps ?? st.frameRate ?? "?"], [T.camRes, `${st.width}×${st.height}`],
+    ]);
+    $("status2").textContent = T.done;
+  } catch (err) {
+    out.error = String(err && err.name || err);
+    $("status2").textContent = T.camDenied;
+  } finally {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+  }
+  results.camera = out;
+  renderReport();
+});
+
+function reportText() { return JSON.stringify(results, null, 2); }
+function renderReport() { const p = $("report"); p.textContent = reportText(); p.style.display = "block"; }
+
+$("copyBtn").addEventListener("click", async () => {
+  renderReport();
+  try { await navigator.clipboard.writeText(reportText()); $("status3").textContent = T.copied; }
+  catch { $("status3").textContent = T.copyFail; }
+});
+$("issueBtn").addEventListener("click", () => {
+  const body = "```json\n" + reportText() + "\n```\n";
+  const url = "https://github.com/giovannidad/BeyVideoAssist/issues/new?title=" +
+    encodeURIComponent("iPhone test results") + "&body=" + encodeURIComponent(body);
+  window.open(url, "_blank");
+});
+</script>
+</body>
+</html>

@@ -119,7 +119,7 @@ Senza quel file l'APK di rilascio viene creato senza firma.
 
 ## Prossimi passi
 
-- Versione per iOS
+- Versione per iOS — hai un iPhone? Apri la [pagina di prova per iPhone](https://giovannidad.github.io/BeyVideoAssist/iphone-test/) e mandaci i risultati
 - Ripetizione in loop di un tratto scelto
 - Confronto affiancato di due registrazioni
 

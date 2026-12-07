@@ -130,7 +130,7 @@ Without that file the release APK is built unsigned.
 
 ## Roadmap
 
-- iOS version
+- iOS version — have an iPhone? Open the [iPhone test page](https://giovannidad.github.io/BeyVideoAssist/iphone-test/) and send us the results
 - Loop a selected range
 - Side-by-side comparison of two recordings
 
