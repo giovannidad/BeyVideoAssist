@@ -38,6 +38,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +74,7 @@ import androidx.media3.exoplayer.SeekParameters
 import com.beyvideoassist.R
 import com.beyvideoassist.VideoFiles
 import com.beyvideoassist.player.FrameSeeker
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.roundToLong
@@ -80,7 +82,7 @@ import kotlin.math.roundToLong
 private val SPEEDS = listOf(0.1f, 0.25f, 0.5f, 1f, 2f, 4f, 8f)
 
 @Composable
-fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit) {
+fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -101,6 +103,9 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit) {
     var durationMs by remember { mutableLongStateOf(0L) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var aspect by remember { mutableFloatStateOf(9f / 16f) }
+    var videoW by remember { mutableIntStateOf(0) }
+    var videoH by remember { mutableIntStateOf(0) }
+    val textureView = remember { arrayOfNulls<TextureView>(1) }
     var failed by remember { mutableStateOf(false) }
 
     DisposableEffect(player) {
@@ -112,6 +117,8 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit) {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     aspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    videoW = videoSize.width
+                    videoH = videoSize.height
                 }
             }
             override fun onRenderedFirstFrame() = seeker.onFrameShown()
@@ -154,25 +161,46 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit) {
     }
     fun togglePlay() { if (player.isPlaying) player.pause() else play() }
 
-    // Saving needs a permission only before Android 10.
-    var savePending by remember { mutableStateOf(false) }
+    // Writing to the gallery needs a permission only before Android 10.
+    var pendingWrite by remember { mutableStateOf<(() -> Unit)?>(null) }
     val savedMsg = stringResource(R.string.saved)
     val failedMsg = stringResource(R.string.save_failed)
-    fun doSave() = scope.launch {
-        val ok = VideoFiles.saveToGallery(context, file)
-        Toast.makeText(context, if (ok) savedMsg else failedMsg, Toast.LENGTH_SHORT).show()
-    }
+    val photoSavedMsg = stringResource(R.string.photo_saved)
+    val photoFailedMsg = stringResource(R.string.photo_failed)
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted && savePending) doSave() else if (!granted) Toast.makeText(context, failedMsg, Toast.LENGTH_SHORT).show()
-        savePending = false
+        if (granted) pendingWrite?.invoke() else Toast.makeText(context, failedMsg, Toast.LENGTH_SHORT).show()
+        pendingWrite = null
     }
-    fun save() {
+    fun withWritePermission(action: () -> Unit) {
         val perm = VideoFiles.legacyWritePermission
         if (perm != null && ContextCompat.checkSelfPermission(context, perm) != PackageManager.PERMISSION_GRANTED) {
-            savePending = true
+            pendingWrite = action
             permLauncher.launch(perm)
         } else {
-            doSave()
+            action()
+        }
+    }
+    fun save() = withWritePermission {
+        scope.launch {
+            val ok = VideoFiles.saveToGallery(context, file)
+            Toast.makeText(context, if (ok) savedMsg else failedMsg, Toast.LENGTH_SHORT).show()
+        }
+    }
+    // Frame photo: the frame on screen, at the video's full resolution.
+    fun savePhoto() = withWritePermission {
+        player.pause()
+        scope.launch {
+            var waited = 0
+            while (seeker.busy && waited < 1000) { delay(20); waited += 20 }
+            delay(50) // let the last seek reach the screen
+            val tv = textureView[0]
+            val bitmap = if (tv != null && tv.isAvailable && videoW > 0 && videoH > 0) {
+                runCatching { tv.getBitmap(videoW, videoH) }.getOrNull()
+            } else null
+            val name = "${file.nameWithoutExtension}_frame${currentFrame() + 1}.jpg"
+            val ok = bitmap != null && VideoFiles.savePhoto(context, bitmap, name)
+            bitmap?.recycle()
+            Toast.makeText(context, if (ok) photoSavedMsg else photoFailedMsg, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -188,18 +216,23 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit) {
                 Text(stringResource(R.string.new_video))
             }
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = { savePhoto() }) {
+                Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = stringResource(R.string.photo))
+            }
             IconButton(onClick = { save() }) {
                 Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.save))
             }
             IconButton(onClick = { player.pause(); VideoFiles.share(context, file) }) {
                 Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share))
             }
+            OverflowMenu(onAbout = onAbout, onOpen = { player.pause() })
         }
 
         // ---------------- video with pinch zoom
         ZoomableVideo(
             player = player,
             aspect = aspect,
+            onTexture = { textureView[0] = it },
             onTap = { togglePlay() },
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
@@ -299,7 +332,13 @@ private fun speedLabel(s: Float): String = when (s) {
 
 /** Video surface with pinch-to-zoom, pan, double tap to reset and single tap for play/pause. */
 @Composable
-private fun ZoomableVideo(player: ExoPlayer, aspect: Float, onTap: () -> Unit, modifier: Modifier) {
+private fun ZoomableVideo(
+    player: ExoPlayer,
+    aspect: Float,
+    onTexture: (TextureView?) -> Unit,
+    onTap: () -> Unit,
+    modifier: Modifier,
+) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var box by remember { mutableStateOf(IntSize.Zero) }
@@ -331,8 +370,8 @@ private fun ZoomableVideo(player: ExoPlayer, aspect: Float, onTap: () -> Unit, m
         contentAlignment = Alignment.Center,
     ) {
         AndroidView(
-            factory = { ctx -> TextureView(ctx).also { player.setVideoTextureView(it) } },
-            onRelease = { player.clearVideoTextureView(it) },
+            factory = { ctx -> TextureView(ctx).also { player.setVideoTextureView(it); onTexture(it) } },
+            onRelease = { player.clearVideoTextureView(it); onTexture(null) },
             modifier = Modifier
                 .aspectRatio(aspect)
                 .graphicsLayer {

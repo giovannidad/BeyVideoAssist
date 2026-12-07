@@ -25,4 +25,16 @@
     <string name="jog_hint">Turn the wheel to move frame by frame</string>
     <string name="zoom_reset_hint">Double tap to reset zoom</string>
     <string name="video_error">Could not play the video</string>
+    <string name="photo">Frame photo</string>
+    <string name="photo_saved">Photo saved to Pictures/BeyVideoAssist</string>
+    <string name="photo_failed">Could not save the photo</string>
+    <string name="menu">Menu</string>
+    <string name="back">Back</string>
+    <string name="about">About</string>
+    <string name="source_code">Source code on GitHub</string>
+    <string name="open_repo">Open the repository</string>
+    <string name="about_text">Free, open-source app to review battles in slow motion. Source code, new versions, the web app for iPhone and bug reports are on the GitHub repository.</string>
+    <string name="version">Version %1$s</string>
+    <string name="license">GNU GPL v3.0 license</string>
+    <string name="no_browser">No browser available to open the link</string>
 </resources>

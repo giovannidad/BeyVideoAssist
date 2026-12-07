@@ -5,6 +5,18 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.2.0] — 2026-12-07
+
+### Added · Aggiunto
+- Frame photo button: saves the frame on screen as a full-resolution JPEG (Android: `Pictures/BeyVideoAssist`).
+  · *Tasto foto del fotogramma: salva il fotogramma a schermo come JPEG a piena risoluzione (Android: `Pictures/BeyVideoAssist`).*
+- Menu (⋮) with an About page (version, license) and a link to the GitHub repository.
+  · *Menu (⋮) con la pagina Informazioni (versione, licenza) e il link al repository GitHub.*
+- Web app (PWA) for iPhone and any browser: open a video (e.g. an iPhone Slo-mo) or record one, then replay it
+  with the same speeds, jog wheel and zoom. Works offline once opened.
+  · *App web (PWA) per iPhone e qualsiasi browser: apri un video (es. uno Slow-mo dell'iPhone) o registrane uno,
+  poi rivedilo con le stesse velocità, rotella e zoom. Funziona offline dopo la prima apertura.*
+
 ## [0.1.0] — 2026-12-07
 
 First public release · *Prima versione pubblica*
@@ -25,4 +37,5 @@ First public release · *Prima versione pubblica*
 - Portrait-only UI, light/dark theme, English and Italian.
   · *Interfaccia solo verticale, tema chiaro/scuro, inglese e italiano.*
 
+[0.2.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.2.0
 [0.1.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.1.0

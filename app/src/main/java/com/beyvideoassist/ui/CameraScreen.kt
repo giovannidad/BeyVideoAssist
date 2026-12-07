@@ -62,7 +62,7 @@ import java.io.File
 private const val MAX_DURATION_MS = 60_000L
 
 @Composable
-fun CameraScreen(onRecorded: (File, Int) -> Unit) {
+fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
     val context = LocalContext.current
     val config = remember {
         CaptureConfigChooser.choose(context.getSystemService(CameraManager::class.java))
@@ -191,6 +191,16 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit) {
                     stringResource(R.string.capture_info, config.fps, config.size.width, config.size.height),
                     color = Color.White,
                 )
+            }
+        }
+
+        // Top right: menu (hidden while recording).
+        if (!recording) {
+            Box(
+                Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(top = 4.dp, end = 4.dp)
+                    .clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)),
+            ) {
+                OverflowMenu(onAbout = onAbout, tint = Color.White)
             }
         }
 

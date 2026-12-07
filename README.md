@@ -31,6 +31,7 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
 - 🎛️ **Jog wheel**: turn it slowly to move one frame at a time (with a haptic tick),
   spin it fast to cross the video quickly. Plus previous/next frame buttons and a timeline.
 - 🔍 **Pinch to zoom** on the video while reviewing; double tap to reset.
+- 📸 **Frame photo**: save the frame on screen as a full-resolution picture.
 - 🔒 **Private by default**: the video is never written to your gallery. It lives in the app's
   private storage and is deleted when you record a new one or close the app.
 - 💾 **Save** to `Movies/BeyVideoAssist` or **Share** to any app — two separate buttons.
@@ -49,13 +50,28 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
 
 Updates: download the new APK and install it over the old one — no need to uninstall.
 
+## Web app for iPhone and other devices
+
+No Android phone? Open **[the web app](https://giovannidad.github.io/BeyVideoAssist/app/)** in Safari, Chrome or any modern browser.
+It has the same player (speeds, jog wheel, frame by frame, zoom), works offline, and you can add it to the
+home screen (iPhone: Share → *Add to Home Screen*).
+
+- **Best on iPhone:** record with the Camera app in **Slo-mo** (240 fps), then tap *Open a video*.
+  The web app measures the real frame rate and lets you step through every frame.
+- It can also record directly, but browsers only give the camera 30–60 fps: fine for a quick look,
+  not as smooth as Slo-mo or the Android app.
+- Nothing is uploaded: the video stays in the page's memory until you save it.
+
+Tried it on an iPhone? The [iPhone test page](https://giovannidad.github.io/BeyVideoAssist/iphone-test/)
+measures how well it works on your model — please send us the results.
+
 ## How to use
 
 | Screen | What to do |
 |---|---|
 | **Camera** | The top label shows the mode in use (e.g. `240 fps · 1280×720`). Tap the red button to record, tap again to stop. Recording stops automatically after 60 s. |
 | **Player** | Tap a speed to play at that speed. Tap the video or the centre button to play/pause. Turn the wheel to move frame by frame. Pinch to zoom. |
-| **Top bar** | **New video** goes back to the camera (the current video is discarded). ⬇ saves it to the gallery, the share icon sends it. |
+| **Top bar** | **New video** goes back to the camera (the current video is discarded). 📷 saves the current frame as a photo (`Pictures/BeyVideoAssist`), ⬇ saves the video to the gallery, the share icon sends it. ⋮ opens *About* and the link to this repository. |
 
 ## Device compatibility
 
@@ -97,6 +113,8 @@ app/src/main/java/com/beyvideoassist/
 └── ui/                      CameraScreen, PlayerScreen, JogWheel, Theme
 ```
 
+The web app lives in `docs/app/` (plain HTML/CSS/JS, no build step) and is published with GitHub Pages.
+
 ## Build from source
 
 Requirements: JDK 17+ (21 recommended) and the Android SDK (platform 37).
@@ -130,7 +148,7 @@ Without that file the release APK is built unsigned.
 
 ## Roadmap
 
-- iOS version — have an iPhone? Open the [iPhone test page](https://giovannidad.github.io/BeyVideoAssist/iphone-test/) and send us the results
+- Native iOS app (a [web app](#web-app-for-iphone-and-other-devices) is already available)
 - Loop a selected range
 - Side-by-side comparison of two recordings
 

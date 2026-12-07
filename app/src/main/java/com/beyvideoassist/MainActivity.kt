@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.beyvideoassist.ui.AboutScreen
 import com.beyvideoassist.ui.BeyTheme
 import com.beyvideoassist.ui.CameraScreen
 import com.beyvideoassist.ui.PlayerScreen
@@ -100,19 +102,32 @@ private fun App() {
     var videoPath by rememberSaveable { mutableStateOf<String?>(null) }
     var videoFps by rememberSaveable { mutableStateOf(30) }
 
-    val path = videoPath
-    if (path == null || !File(path).exists()) {
-        CameraScreen(onRecorded = { file, fps ->
-            videoFps = fps
-            videoPath = file.absolutePath
-        })
-    } else {
-        BackHandler { videoPath = null; VideoFiles.clear(context) }
-        PlayerScreen(
-            file = File(path),
-            fps = videoFps,
-            onNewVideo = { videoPath = null; VideoFiles.clear(context) },
-        )
+    var showAbout by rememberSaveable { mutableStateOf(false) }
+
+    // The About page is drawn on top, so the player keeps its position underneath.
+    Box(Modifier.fillMaxSize()) {
+        val path = videoPath
+        if (path == null || !File(path).exists()) {
+            CameraScreen(
+                onRecorded = { file, fps ->
+                    videoFps = fps
+                    videoPath = file.absolutePath
+                },
+                onAbout = { showAbout = true },
+            )
+        } else {
+            BackHandler(enabled = !showAbout) { videoPath = null; VideoFiles.clear(context) }
+            PlayerScreen(
+                file = File(path),
+                fps = videoFps,
+                onNewVideo = { videoPath = null; VideoFiles.clear(context) },
+                onAbout = { showAbout = true },
+            )
+        }
+        if (showAbout) {
+            BackHandler { showAbout = false }
+            AboutScreen(onBack = { showAbout = false })
+        }
     }
 }
 

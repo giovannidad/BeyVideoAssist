@@ -24,4 +24,16 @@
     <string name="jog_hint">Gira la rotella per muoverti fotogramma per fotogramma</string>
     <string name="zoom_reset_hint">Doppio tocco per ripristinare lo zoom</string>
     <string name="video_error">Impossibile riprodurre il video</string>
+    <string name="photo">Foto del fotogramma</string>
+    <string name="photo_saved">Foto salvata in Pictures/BeyVideoAssist</string>
+    <string name="photo_failed">Impossibile salvare la foto</string>
+    <string name="menu">Menu</string>
+    <string name="back">Indietro</string>
+    <string name="about">Informazioni</string>
+    <string name="source_code">Codice sorgente su GitHub</string>
+    <string name="open_repo">Apri il repository</string>
+    <string name="about_text">App gratuita e open source per rivedere le battaglie al rallentatore. Il codice, le nuove versioni, l\'app web per iPhone e le segnalazioni sono sul repository GitHub.</string>
+    <string name="version">Versione %1$s</string>
+    <string name="license">Licenza GNU GPL v3.0</string>
+    <string name="no_browser">Nessun browser disponibile per aprire il link</string>
 </resources>

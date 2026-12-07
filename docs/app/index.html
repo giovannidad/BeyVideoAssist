@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0D1B4A">
+<meta name="description" content="Record or open a video and replay it in slow motion, frame by frame, with a jog wheel.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BeyVideo">
+<title>BeyVideoAssist</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Home -->
+<section id="home" class="screen">
+  <div class="home-top"><span class="spacer"></span><button class="icon-btn menu-btn" data-i18n-title="menu"><svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button></div>
+  <div class="home-inner">
+    <img src="icons/icon.svg" class="logo" alt="">
+    <h1>BeyVideoAssist</h1>
+    <p class="tagline" data-i18n="tagline"></p>
+    <button id="btnRecord" class="big primary">
+      <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      <span data-i18n="record"></span>
+    </button>
+    <button id="btnOpen" class="big tonal">
+      <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg>
+      <span data-i18n="open"></span>
+    </button>
+    <input id="fileInput" type="file" accept="video/*" hidden>
+    <p class="hint" id="iosHint" data-i18n="iosHint" hidden></p>
+    <p class="hint" id="installHint" data-i18n="installHint" hidden></p>
+    <p class="hint small" data-i18n="privacy"></p>
+  </div>
+</section>
+
+<!-- Camera -->
+<section id="camera" class="screen" hidden>
+  <video id="preview" playsinline muted autoplay></video>
+  <div class="cam-top">
+    <button id="camBack" class="icon-btn on-dark" data-i18n-title="back">
+      <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    </button>
+    <span id="camLabel" class="pill"></span>
+    <span class="spacer"></span>
+  </div>
+  <div class="cam-bottom">
+    <span id="recTime" class="pill rec" hidden>0:00</span>
+    <button id="recBtn" class="rec-btn" data-i18n-title="record"><span></span></button>
+  </div>
+</section>
+
+<!-- Player -->
+<section id="player" class="screen" hidden>
+  <header class="topbar">
+    <button id="btnNew" class="text-btn">
+      <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      <span data-i18n="newVideo"></span>
+    </button>
+    <span class="spacer"></span>
+    <button id="btnPhoto" class="icon-btn" data-i18n-title="photo">
+      <svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+    </button>
+    <button id="btnSave" class="icon-btn" data-i18n-title="save">
+      <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+    </button>
+    <button id="btnShare" class="icon-btn" data-i18n-title="share">
+      <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+    </button>
+    <button class="icon-btn menu-btn" data-i18n-title="menu"><svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
+  </header>
+
+  <div id="stage">
+    <video id="video" playsinline loop preload="auto"></video>
+    <div id="busy" hidden><span id="busyText"></span></div>
+  </div>
+
+  <div class="info">
+    <span id="timeText">0:00.00</span>
+    <span id="fpsText" class="muted"></span>
+    <span id="frameText">—</span>
+  </div>
+  <input id="slider" type="range" min="0" max="0" value="0" step="1">
+  <div id="speeds" class="speeds"></div>
+
+  <div class="jog-row">
+    <button id="prevBtn" class="icon-btn big-icon" data-i18n-title="prevFrame">
+      <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+    </button>
+    <div class="jog">
+      <canvas id="wheel"></canvas>
+      <button id="playBtn" class="play-btn" data-i18n-title="playPause">
+        <svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14l11-7z"/></svg>
+      </button>
+    </div>
+    <button id="nextBtn" class="icon-btn big-icon" data-i18n-title="nextFrame">
+      <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+    </button>
+  </div>
+</section>
+
+<!-- Overflow menu -->
+<div id="menu" hidden>
+  <div class="menu-card">
+    <button id="menuAbout" class="menu-item" data-i18n="about"></button>
+    <a class="menu-item" href="https://github.com/giovannidad/BeyVideoAssist" target="_blank" rel="noopener" data-i18n="sourceCode"></a>
+  </div>
+</div>
+
+<!-- About -->
+<section id="about" class="screen" hidden>
+  <header class="topbar">
+    <button id="aboutBack" class="icon-btn" data-i18n-title="back">
+      <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    </button>
+    <span class="title" data-i18n="about"></span>
+  </header>
+  <div class="home-inner about-inner">
+    <img src="icons/icon.svg" class="logo" alt="">
+    <h1>BeyVideoAssist</h1>
+    <p class="tagline"><span data-i18n="webApp"></span> · <span id="appVersion"></span></p>
+    <p class="about-text" data-i18n="aboutText"></p>
+    <a class="big primary" href="https://github.com/giovannidad/BeyVideoAssist" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg>
+      <span data-i18n="openRepo"></span>
+    </a>
+    <p class="hint small">github.com/giovannidad/BeyVideoAssist</p>
+    <p class="hint small" data-i18n="license"></p>
+  </div>
+</section>
+
+<div id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

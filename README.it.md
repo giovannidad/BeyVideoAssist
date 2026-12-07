@@ -34,6 +34,7 @@ se non lo vuoi tu**.
   girala veloce per spostarti rapidamente. In più ci sono i tasti fotogramma precedente/successivo
   e la barra del tempo.
 - 🔍 **Zoom con due dita** sul video durante la visione; doppio tocco per tornare normale.
+- 📸 **Foto del fotogramma**: salva il fotogramma a schermo come immagine a piena risoluzione.
 - 🔒 **Privata di serie**: il video non finisce mai nella Galleria. Resta nella memoria privata
   dell'app e viene cancellato quando ne registri uno nuovo o chiudi l'app.
 - 💾 **Salva** in `Movies/BeyVideoAssist` oppure **Condividi** con qualsiasi app: due tasti separati.
@@ -52,13 +53,28 @@ se non lo vuoi tu**.
 
 Aggiornamenti: scarica il nuovo APK e installalo sopra quello vecchio, senza disinstallare.
 
+## App web per iPhone e altri dispositivi
+
+Non hai un telefono Android? Apri **[l'app web](https://giovannidad.github.io/BeyVideoAssist/app/)** in Safari, Chrome o qualsiasi browser recente.
+Ha lo stesso lettore (velocità, rotella, fotogramma per fotogramma, zoom), funziona offline e puoi aggiungerla
+alla schermata Home (iPhone: Condividi → *Aggiungi alla schermata Home*).
+
+- **Il modo migliore su iPhone:** registra con l'app Fotocamera in **Slow-mo** (240 fps), poi tocca *Apri un video*.
+  L'app web misura la frequenza reale e ti fa scorrere ogni fotogramma.
+- Può anche registrare direttamente, ma i browser danno alla fotocamera solo 30–60 fps: va bene per un'occhiata
+  veloce, ma non è fluido come lo Slow-mo o l'app Android.
+- Niente viene caricato: il video resta nella memoria della pagina finché non lo salvi.
+
+L'hai provata su un iPhone? La [pagina di prova per iPhone](https://giovannidad.github.io/BeyVideoAssist/iphone-test/)
+misura come funziona sul tuo modello: mandaci i risultati.
+
 ## Come si usa
 
 | Schermata | Cosa fare |
 |---|---|
 | **Fotocamera** | In alto c'è la modalità in uso (es. `240 fps · 1280×720`). Tocca il tasto rosso per registrare, di nuovo per fermare. La registrazione si ferma da sola dopo 60 s. |
 | **Lettore** | Tocca una velocità per riprodurre a quella velocità. Tocca il video o il tasto centrale per play/pausa. Gira la rotella per muoverti fotogramma per fotogramma. Allarga due dita per zoomare. |
-| **Barra in alto** | **Nuovo video** torna alla fotocamera (il video attuale viene scartato). ⬇ lo salva in Galleria, l'icona di condivisione lo invia. |
+| **Barra in alto** | **Nuovo video** torna alla fotocamera (il video attuale viene scartato). 📷 salva il fotogramma attuale come foto (`Pictures/BeyVideoAssist`), ⬇ salva il video in Galleria, l'icona di condivisione lo invia. ⋮ apre *Informazioni* e il link a questo repository. |
 
 ## Telefoni compatibili
 
@@ -119,7 +135,7 @@ Senza quel file l'APK di rilascio viene creato senza firma.
 
 ## Prossimi passi
 
-- Versione per iOS — hai un iPhone? Apri la [pagina di prova per iPhone](https://giovannidad.github.io/BeyVideoAssist/iphone-test/) e mandaci i risultati
+- App iOS nativa (intanto c'è già l'[app web](#app-web-per-iphone-e-altri-dispositivi))
 - Ripetizione in loop di un tratto scelto
 - Confronto affiancato di due registrazioni
 
