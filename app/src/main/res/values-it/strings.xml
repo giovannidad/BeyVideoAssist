@@ -36,4 +36,9 @@
     <string name="version">Versione %1$s</string>
     <string name="license">Licenza GNU GPL v3.0</string>
     <string name="no_browser">Nessun browser disponibile per aprire il link</string>
+    <string name="checking_updates">Cerco aggiornamenti…</string>
+    <string name="update_title">Aggiornamento disponibile</string>
+    <string name="update_text">È disponibile la versione %1$s (hai la %2$s). Vuoi scaricarla ora?</string>
+    <string name="update_download">Scarica</string>
+    <string name="update_later">Più tardi</string>
 </resources>

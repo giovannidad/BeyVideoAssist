@@ -1,12 +1,12 @@
 // Offline support: serve the app shell from the cache, refresh it in the background.
-const CACHE = "bva-v3";
+const CACHE = "bva-v4";
 const FILES = [
   "./", "index.html", "app.css", "app.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))) /* skip the HTTP cache */).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {

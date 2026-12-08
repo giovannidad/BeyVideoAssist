@@ -8,6 +8,8 @@ const STR = {
     record: "Registra", open: "Apri un video",
     iosHint: "Su iPhone, per i 240 fps: registra in «Slow-mo» con l'app Fotocamera, poi tocca «Apri un video». Per mettere un video o una foto nell'app Foto, tocca ⬇ o 📷 e scegli «Salva video» / «Salva immagine».",
     installHint: "Per averla come un'app: tocca Condividi → «Aggiungi alla schermata Home».",
+    version: "Versione", checkingUpdates: "Cerco aggiornamenti…", updating: "Installo l'aggiornamento…",
+    updated: "Aggiornata alla versione {v}",
     privacy: "🔒 Il video resta solo sul telefono, in memoria: niente viene caricato o salvato se non tocchi Salva.",
     back: "Indietro", newVideo: "Nuovo video", save: "Salva", share: "Condividi",
     prevFrame: "Fotogramma precedente", nextFrame: "Fotogramma successivo", playPause: "Play/pausa",
@@ -30,6 +32,8 @@ const STR = {
     record: "Record", open: "Open a video",
     iosHint: "On iPhone, for 240 fps: record in “Slo-mo” with the Camera app, then tap “Open a video”. To put a video or photo in the Photos app, tap ⬇ or 📷 and choose “Save Video” / “Save Image”.",
     installHint: "To use it like an app: tap Share → “Add to Home Screen”.",
+    version: "Version", checkingUpdates: "Checking for updates…", updating: "Installing the update…",
+    updated: "Updated to version {v}",
     privacy: "🔒 The video stays on your phone, in memory: nothing is uploaded or saved unless you tap Save.",
     back: "Back", newVideo: "New video", save: "Save", share: "Share",
     prevFrame: "Previous frame", nextFrame: "Next frame", playPause: "Play/pause",
@@ -81,9 +85,9 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "0.2.0";
-const screens = { home: $("#home"), camera: $("#camera"), player: $("#player"), about: $("#about") };
-let screen = "home";
+const APP_VERSION = "0.3.0";
+const screens = { splash: $("#splash"), home: $("#home"), camera: $("#camera"), player: $("#player"), about: $("#about") };
+let screen = "splash";
 let aboutReturn = "home";
 function show(name) {
   screen = name;
@@ -706,6 +710,47 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+/* ---------------- Splash + update check ---------------- */
+
+const withTimeout = (p, ms) => Promise.race([p, sleep(ms).then(() => null)]);
+
+// Returns true if a newer version was installed and the page is reloading into it.
+async function checkForUpdate() {
+  if (!("serviceWorker" in navigator) || location.protocol !== "https:") return false;
+  const reg = await withTimeout(navigator.serviceWorker.register("sw.js").catch(() => null), 3000);
+  if (!reg) return false;
+  await withTimeout(reg.update().catch(() => {}), 3000);
+  const fresh = reg.installing || reg.waiting;
+  // No new worker, or first visit (nothing older to replace): carry on.
+  if (!fresh || !navigator.serviceWorker.controller) return false;
+  $("#splashStatus").textContent = T.updating;
+  const ok = await withTimeout(new Promise(resolve => {
+    const check = () => {
+      if (fresh.state === "activated") resolve(true);
+      else if (fresh.state === "redundant") resolve(false);
+    };
+    fresh.addEventListener("statechange", check);
+    check();
+  }), 10000);
+  if (ok && !sessionStorage.getItem("bvaUpdating")) {
+    sessionStorage.setItem("bvaUpdating", "1");
+    location.reload();
+    return true;
+  }
+  return false;
 }
+
+async function runSplash() {
+  $("#splashVersion").textContent = `${T.version} ${APP_VERSION}`;
+  $("#splashStatus").textContent = T.checkingUpdates;
+  const start = performance.now();
+  const justUpdated = sessionStorage.getItem("bvaUpdating") === "1";
+  sessionStorage.removeItem("bvaUpdating");
+  const reloading = justUpdated ? false : await checkForUpdate().catch(() => false);
+  if (reloading) return;
+  const left = 1400 - (performance.now() - start);
+  if (left > 0) await sleep(left);
+  show("home");
+  if (justUpdated) toast(T.updated.replace("{v}", APP_VERSION));
+}
+runSplash();

@@ -39,7 +39,8 @@ se non lo vuoi tu**.
   dell'app e viene cancellato quando ne registri uno nuovo o chiudi l'app.
 - 💾 **Salva** in `Movies/BeyVideoAssist` oppure **Condividi** con qualsiasi app: due tasti separati.
 - 📱 Solo verticale, segue il tema chiaro/scuro del telefono, in italiano e inglese.
-- 🚫 Niente pubblicità, niente tracciamento, **nessun permesso di accesso a Internet**.
+- 🚀 **Schermata iniziale** che all'avvio controlla se c'è una nuova versione e propone di scaricarla.
+- 🚫 Niente pubblicità, niente tracciamento. Internet serve solo per il controllo aggiornamenti ([dettagli](PRIVACY.md)).
 
 ## Scaricare e installare
 
@@ -51,7 +52,7 @@ se non lo vuoi tu**.
    **Altri dettagli → Installa comunque**. Succede con ogni app che non arriva dal Play Store.
 4. Apri BeyVideoAssist e consenti **fotocamera** e **microfono**.
 
-Aggiornamenti: scarica il nuovo APK e installalo sopra quello vecchio, senza disinstallare.
+Aggiornamenti: dalla 0.3.0 l'app ti avvisa all'avvio quando esce una nuova versione. Scarica il nuovo APK e installalo sopra quello vecchio, senza disinstallare.
 
 ## App web per iPhone e altri dispositivi
 

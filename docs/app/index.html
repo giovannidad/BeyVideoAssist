@@ -19,7 +19,17 @@
 <body>
 
 <!-- Home -->
-<section id="home" class="screen">
+<!-- Splash: name, logo, version; checks for a newer version meanwhile -->
+<section id="splash" class="screen splash">
+  <div class="splash-inner">
+    <h1 class="splash-name">BeyVideoAssist</h1>
+    <img src="icons/icon.svg" class="splash-logo" alt="">
+    <p class="splash-version" id="splashVersion"></p>
+  </div>
+  <p class="splash-status"><span class="spinner"></span><span id="splashStatus"></span></p>
+</section>
+
+<section id="home" class="screen" hidden>
   <div class="home-top"><span class="spacer"></span><button class="icon-btn menu-btn" data-i18n-title="menu"><svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button></div>
   <div class="home-inner">
     <img src="icons/icon.svg" class="logo" alt="">

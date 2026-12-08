@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +41,8 @@ import com.beyvideoassist.ui.AboutScreen
 import com.beyvideoassist.ui.BeyTheme
 import com.beyvideoassist.ui.CameraScreen
 import com.beyvideoassist.ui.PlayerScreen
+import com.beyvideoassist.ui.SplashScreen
+import com.beyvideoassist.ui.UpdateDialog
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -67,6 +70,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App() {
     val context = LocalContext.current
+
+    // Splash screen once per launch, while checking GitHub for a newer version.
+    var splashDone by rememberSaveable { mutableStateOf(false) }
+    var update by remember { mutableStateOf<UpdateChecker.Update?>(null) }
+    if (!splashDone) {
+        SplashScreen(onDone = { update = it; splashDone = true })
+        return
+    }
+    update?.let { UpdateDialog(it, onDismiss = { update = null }) }
+
     val required = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
     fun granted() = required.all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED

@@ -5,6 +5,18 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.3.0] — 2026-12-08
+
+### Added · Aggiunto
+- Splash screen with app name, logo and version; at startup it checks GitHub for a newer release and offers to download it.
+  The web app checks for a newer version of itself and installs it automatically.
+  · *Schermata iniziale con nome, logo e versione; all'avvio controlla su GitHub se c'è una versione più recente e propone di scaricarla.
+  L'app web controlla se esiste una sua versione più recente e la installa da sola.*
+
+### Changed · Modificato
+- The Android app now has the internet permission, used only for the update check (see PRIVACY.md).
+  · *L'app Android ora ha il permesso Internet, usato solo per il controllo aggiornamenti (vedi PRIVACY.md).*
+
 ## [0.2.0] — 2026-12-07
 
 ### Added · Aggiunto
@@ -39,5 +51,6 @@ First public release · *Prima versione pubblica*
 - Portrait-only UI, light/dark theme, English and Italian.
   · *Interfaccia solo verticale, tema chiaro/scuro, inglese e italiano.*
 
+[0.3.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.3.0
 [0.2.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.2.0
 [0.1.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.1.0

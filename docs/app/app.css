@@ -32,6 +32,19 @@ svg { width: 24px; height: 24px; fill: currentColor; display: block; }
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* Splash */
+.splash { max-width: none; background: linear-gradient(#1a2b6b, #0d1b4a); color: #fff; justify-content: center; align-items: center; }
+.splash-inner { display: flex; flex-direction: column; align-items: center; gap: 28px; animation: splash-in .6s ease-out both; }
+.splash-name { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: .5px; }
+.splash-logo { width: 200px; height: 200px; border-radius: 50%; animation: splash-spin 2.4s linear infinite; }
+.splash-version { margin: 0; font-size: 16px; opacity: .8; }
+.splash-status { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0;
+  display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 14px; opacity: .7; }
+.spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: splash-spin .8s linear infinite; }
+@keyframes splash-spin { to { transform: rotate(360deg); } }
+@keyframes splash-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .splash-logo, .splash-inner { animation: none; } }
+
 /* Home */
 #home { overflow-y: auto; }
 .home-inner { padding: 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
