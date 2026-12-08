@@ -38,7 +38,16 @@
     <string name="no_browser">Nessun browser disponibile per aprire il link</string>
     <string name="checking_updates">Cerco aggiornamenti…</string>
     <string name="update_title">Aggiornamento disponibile</string>
-    <string name="update_text">È disponibile la versione %1$s (hai la %2$s). Vuoi scaricarla ora?</string>
+    <string name="update_text">È disponibile la versione %1$s (hai la %2$s). Vuoi scaricarla e installarla ora?</string>
     <string name="update_download">Scarica</string>
     <string name="update_later">Più tardi</string>
+    <string name="update_install">Scarica e installa</string>
+    <string name="update_downloading">Scarico la versione %1$s…</string>
+    <string name="update_cancel">Annulla</string>
+    <string name="update_failed">Download non riuscito. Controlla la connessione e riprova, oppure scaricala dal browser.</string>
+    <string name="update_retry">Riprova</string>
+    <string name="update_browser">Apri nel browser</string>
+    <string name="update_allow_title">Consenti l\'installazione</string>
+    <string name="update_allow_text">Per installare l\'aggiornamento, Android chiede di consentire a BeyVideoAssist di installare app. Attiva l\'interruttore e poi torna indietro.</string>
+    <string name="update_allow_go">Apri impostazioni</string>
 </resources>

@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.4.0] — 2026-12-08
+
+### Changed · Modificato
+- Updates are downloaded inside the app (with progress) and handed to Android's installer: the user just confirms.
+  If needed, the app explains how to allow installing apps. Fallback: download from the browser.
+  · *Gli aggiornamenti vengono scaricati dentro l'app (con avanzamento) e passati al programma di installazione di Android:
+  basta confermare. Se serve, l'app spiega come consentire l'installazione di app. In alternativa: download dal browser.*
+
 ## [0.3.0] — 2026-12-08
 
 ### Added · Aggiunto
@@ -51,6 +59,7 @@ First public release · *Prima versione pubblica*
 - Portrait-only UI, light/dark theme, English and Italian.
   · *Interfaccia solo verticale, tema chiaro/scuro, inglese e italiano.*
 
+[0.4.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.4.0
 [0.3.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.3.0
 [0.2.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.2.0
 [0.1.0]: https://github.com/giovannidad/BeyVideoAssist/releases/tag/v0.1.0

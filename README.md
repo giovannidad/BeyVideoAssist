@@ -36,7 +36,7 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
   private storage and is deleted when you record a new one or close the app.
 - 💾 **Save** to `Movies/BeyVideoAssist` or **Share** to any app — two separate buttons.
 - 📱 Portrait only, follows your phone's light/dark theme, available in English and Italian.
-- 🚀 **Splash screen** that checks for a new version at startup and offers to download it.
+- 🚀 **Splash screen** that checks for a new version at startup, then downloads and installs it if you agree.
 - 🚫 No ads, no tracking. The internet is used only for the update check ([details](PRIVACY.md)).
 
 ## Download & install
@@ -49,7 +49,7 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
    This happens with every app not installed from the Play Store.
 4. Open BeyVideoAssist and allow **camera** and **microphone**.
 
-Updates: from 0.3.0 the app tells you at startup when a new version is out. Download the new APK and install it over the old one — no need to uninstall.
+Updates: from 0.4.0 the app tells you at startup when a new version is out, downloads it and opens the installer — just confirm. (The first time Android asks you to allow BeyVideoAssist to install apps.) You can also download the new APK by hand and install it over the old one — no need to uninstall.
 
 ## Web app for iPhone and other devices
 

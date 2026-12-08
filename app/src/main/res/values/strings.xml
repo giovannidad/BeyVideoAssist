@@ -39,7 +39,16 @@
     <string name="no_browser">No browser available to open the link</string>
     <string name="checking_updates">Checking for updates…</string>
     <string name="update_title">Update available</string>
-    <string name="update_text">Version %1$s is available (you have %2$s). Download it now?</string>
+    <string name="update_text">Version %1$s is available (you have %2$s). Download and install it now?</string>
     <string name="update_download">Download</string>
     <string name="update_later">Later</string>
+    <string name="update_install">Download and install</string>
+    <string name="update_downloading">Downloading version %1$s…</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_failed">Download failed. Check the connection and try again, or download it from the browser.</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_browser">Open in browser</string>
+    <string name="update_allow_title">Allow installation</string>
+    <string name="update_allow_text">To install the update, Android needs you to allow BeyVideoAssist to install apps. Turn on the switch, then come back.</string>
+    <string name="update_allow_go">Open settings</string>
 </resources>

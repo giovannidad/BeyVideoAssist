@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Only to ask GitHub, at startup, whether a newer version has been released. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To open the system installer for a downloaded update (the user always confirms). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />

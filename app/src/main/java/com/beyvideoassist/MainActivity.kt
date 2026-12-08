@@ -49,7 +49,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) VideoFiles.clear(this) // leftovers from a previous run
+        if (savedInstanceState == null) {
+            VideoFiles.clear(this)       // leftovers from a previous run
+            UpdateInstaller.clear(this)  // an update downloaded earlier is installed (or obsolete) by now
+        }
         enableEdgeToEdge()
         setContent {
             BeyTheme {

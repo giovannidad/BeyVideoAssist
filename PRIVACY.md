@@ -22,7 +22,8 @@ has been released (see *Update check* below). Your videos and photos never leave
   (`api.github.com/repos/giovannidad/BeyVideoAssist/releases/latest`) to read the latest version number.
 - No identifier, video, photo or usage data is sent. GitHub, like any server, sees your IP address
   ([GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
-- If a newer version exists the app asks you; the download opens in your browser only if you tap *Download*.
+- If a newer version exists the app asks you. Only if you tap *Download and install* it downloads the APK from GitHub
+  into its private storage and opens Android's installer, where you confirm. The file is deleted at the next launch.
 - Offline? The check gives up after a few seconds and the app works normally.
 
 **Permissions**
@@ -31,7 +32,8 @@ has been released (see *Update check* below). Your videos and photos never leave
 |---|---|
 | Camera | To record the video. |
 | Microphone | To record the audio track. |
-| Internet | Only for the update check at startup. |
+| Internet | Only for the update check at startup and, if you accept, downloading the update. |
+| Install apps | To open Android's installer for a downloaded update. Android asks you to allow it the first time. |
 | Storage (Android 8–9 only) | To save a video to the gallery when you tap Save. Newer Android versions do not need it. |
 | Network state, wake lock | Added automatically by the video player library (AndroidX Media3). Network state is only *read*. |
 
@@ -65,7 +67,8 @@ più recente (vedi *Controllo aggiornamenti* sotto). Video e foto non escono mai
   (`api.github.com/repos/giovannidad/BeyVideoAssist/releases/latest`) per leggere il numero dell'ultima versione.
 - Non viene inviato nessun identificativo, video, foto o dato d'uso. GitHub, come qualsiasi server, vede il tuo indirizzo IP
   ([informativa privacy di GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
-- Se c'è una versione più recente l'app te lo chiede; il download si apre nel browser solo se tocchi *Scarica*.
+- Se c'è una versione più recente l'app te lo chiede. Solo se tocchi *Scarica e installa* scarica l'APK da GitHub
+  nella sua memoria privata e apre il programma di installazione di Android, dove confermi. Il file viene cancellato all'avvio successivo.
 - Senza connessione il controllo si arrende dopo pochi secondi e l'app funziona normalmente.
 
 **Permessi**
@@ -74,7 +77,8 @@ più recente (vedi *Controllo aggiornamenti* sotto). Video e foto non escono mai
 |---|---|
 | Fotocamera | Per registrare il video. |
 | Microfono | Per registrare l'audio. |
-| Internet | Solo per il controllo aggiornamenti all'avvio. |
+| Internet | Solo per il controllo aggiornamenti all'avvio e, se accetti, per scaricare l'aggiornamento. |
+| Installazione app | Per aprire il programma di installazione di Android con l'aggiornamento scaricato. Android ti chiede di consentirlo la prima volta. |
 | Memoria (solo Android 8–9) | Per salvare il video in Galleria quando tocchi Salva. Le versioni più recenti di Android non lo richiedono. |
 | Stato della rete, blocco riattivazione | Aggiunti automaticamente dalla libreria del lettore video (AndroidX Media3). Lo stato della rete viene solo *letto*. |
 

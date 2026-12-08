@@ -15,7 +15,8 @@ object UpdateChecker {
     private const val LATEST_API = "https://api.github.com/repos/giovannidad/BeyVideoAssist/releases/latest"
     private const val RELEASES_PAGE = "https://github.com/giovannidad/BeyVideoAssist/releases/latest"
 
-    data class Update(val version: String, val url: String)
+    /** [apkUrl] is the APK to download and install; [pageUrl] the release page (fallback). */
+    data class Update(val version: String, val apkUrl: String?, val pageUrl: String)
 
     suspend fun check(currentVersion: String): Update? = withContext(Dispatchers.IO) {
         runCatching {
@@ -30,18 +31,19 @@ object UpdateChecker {
                 val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
                 val latest = json.getString("tag_name").removePrefix("v")
                 if (!isNewer(latest, currentVersion)) return@runCatching null
-                var url = json.optString("html_url", RELEASES_PAGE)
+                val page = json.optString("html_url", RELEASES_PAGE)
+                var apk: String? = null
                 val assets = json.optJSONArray("assets")
                 if (assets != null) {
                     for (i in 0 until assets.length()) {
                         val a = assets.getJSONObject(i)
                         if (a.optString("name").endsWith(".apk")) {
-                            url = a.optString("browser_download_url", url)
+                            apk = a.optString("browser_download_url").ifEmpty { null }
                             break
                         }
                     }
                 }
-                Update(latest, url)
+                Update(latest, apk, page)
             } finally {
                 conn.disconnect()
             }

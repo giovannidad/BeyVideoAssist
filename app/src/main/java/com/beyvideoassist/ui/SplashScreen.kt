@@ -22,10 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,21 +117,4 @@ fun SplashScreen(onDone: (UpdateChecker.Update?) -> Unit) {
             Text(stringResource(R.string.checking_updates), color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
         }
     }
-}
-
-@Composable
-fun UpdateDialog(update: UpdateChecker.Update, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val current = remember { appVersion(context) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.update_title)) },
-        text = { Text(stringResource(R.string.update_text, update.version, current)) },
-        confirmButton = {
-            TextButton(onClick = { openUrl(context, update.url); onDismiss() }) {
-                Text(stringResource(R.string.update_download))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_later)) } },
-    )
 }
