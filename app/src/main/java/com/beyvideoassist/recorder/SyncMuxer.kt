@@ -13,7 +13,9 @@ import java.nio.ByteBuffer
  * All timestamps are then rebased on that first video frame, so the file starts at 0 and
  * audio captured before the first frame is dropped.
  */
-class SyncMuxer(file: File, orientationHint: Int, private val hasAudio: Boolean) {
+class SyncMuxer(file: File, orientationHint: Int, private var hasAudio: Boolean) {
+
+    private companion object { const val MAX_PENDING = 480 }
 
     private class Pending(val video: Boolean, val data: ByteBuffer, val ptsUs: Long, val flags: Int)
 
@@ -21,6 +23,7 @@ class SyncMuxer(file: File, orientationHint: Int, private val hasAudio: Boolean)
     private var videoTrack = -1
     private var audioTrack = -1
     private var started = false
+    private var released = false
     private var baseUs = -1L
     private var lastAudioUs = -1L
     private val pending = ArrayList<Pending>()
@@ -35,7 +38,20 @@ class SyncMuxer(file: File, orientationHint: Int, private val hasAudio: Boolean)
 
     @Synchronized
     fun addTrack(format: MediaFormat, video: Boolean) {
+        if (released || started) return // e.g. audio that shows up after it was given up
         if (video) videoTrack = muxer.addTrack(format) else audioTrack = muxer.addTrack(format)
+        startIfComplete()
+    }
+
+    /** The microphone is not delivering: go on with the video only. */
+    @Synchronized
+    fun dropAudio() {
+        if (started) return
+        hasAudio = false
+        startIfComplete()
+    }
+
+    private fun startIfComplete() {
         if (videoTrack >= 0 && (!hasAudio || audioTrack >= 0)) {
             muxer.start()
             started = true
@@ -45,7 +61,10 @@ class SyncMuxer(file: File, orientationHint: Int, private val hasAudio: Boolean)
 
     @Synchronized
     fun write(video: Boolean, buffer: ByteBuffer, bufferInfo: MediaCodec.BufferInfo) {
-        if (bufferInfo.size <= 0) return
+        if (released || bufferInfo.size <= 0) return // an encoder thread may still be late
+        if (!video && started && audioTrack < 0) return
+        // Frames waiting for the audio track are kept in RAM: do not let them pile up.
+        if (!started && pending.size >= MAX_PENDING) dropAudio()
         if (video && baseUs < 0) baseUs = bufferInfo.presentationTimeUs
         buffer.position(bufferInfo.offset)
         buffer.limit(bufferInfo.offset + bufferInfo.size)
@@ -82,6 +101,7 @@ class SyncMuxer(file: File, orientationHint: Int, private val hasAudio: Boolean)
     @Synchronized
     fun finish(): Boolean {
         var ok = false
+        dropAudio() // no audio arrived at all: keep the video anyway
         try {
             if (started) {
                 flush()
@@ -91,6 +111,7 @@ class SyncMuxer(file: File, orientationHint: Int, private val hasAudio: Boolean)
         } catch (_: Exception) {
             ok = false
         } finally {
+            released = true
             runCatching { muxer.release() }
         }
         return ok

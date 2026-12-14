@@ -36,6 +36,7 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
   private storage and is deleted when you record a new one or close the app.
 - 💾 **Save** to `Movies/BeyVideoAssist` or **Share** to any app — two separate buttons.
 - 📱 Portrait only, follows your phone's light/dark theme, available in English and Italian.
+- 🧹 **Resource check**: if storage or RAM is short, the app says roughly how much to free before you can record.
 - 🚀 **Splash screen** that checks for a new version at startup, then downloads and installs it if you agree.
 - 🚫 No ads, no tracking. The internet is used only for the update check ([details](PRIVACY.md)).
 

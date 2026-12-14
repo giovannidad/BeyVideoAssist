@@ -21,7 +21,11 @@ data class CaptureConfig(
     val sensorOrientation: Int,
     /** true if sensor timestamps use elapsedRealtimeNanos, false if they use System.nanoTime */
     val realtimeTimestamps: Boolean,
-)
+) {
+    /** Generous because of the short GOP (fast seeking): ~45 Mbps for 720p@240. */
+    val videoBitrate: Int
+        get() = (size.width.toLong() * size.height * fps / 5).coerceIn(8_000_000L, 80_000_000L).toInt()
+}
 
 object CaptureConfigChooser {
 

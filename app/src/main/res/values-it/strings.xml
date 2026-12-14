@@ -50,4 +50,12 @@
     <string name="update_allow_title">Consenti l\'installazione</string>
     <string name="update_allow_text">Per installare l\'aggiornamento, Android chiede di consentire a BeyVideoAssist di installare app. Attiva l\'interruttore e poi torna indietro.</string>
     <string name="update_allow_go">Apri impostazioni</string>
+    <string name="resources_title">Libera risorse</string>
+    <string name="resources_storage">Spazio: libera circa %1$s per registrare un video intero.</string>
+    <string name="resources_ram">Memoria (RAM): libera circa %1$s chiudendo le altre app, oppure riavvia il telefono.</string>
+    <string name="resources_recheck">Ricontrolla</string>
+    <string name="resources_manage">Gestisci spazio</string>
+    <string name="resources_close">Chiudi</string>
+    <string name="record_failed">Registrazione non riuscita o troppo breve. Riprova.</string>
+    <string name="camera_stuck">La fotocamera non risponde. Tocca il pulsante per riprovare.</string>
 </resources>

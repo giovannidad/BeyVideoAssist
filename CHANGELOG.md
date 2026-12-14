@@ -5,6 +5,22 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.5.0] — 2026-12-14
+
+### Added · Aggiunto
+- Storage and RAM check: if something is missing, the app says roughly how much to free and recording stays blocked.
+  · *Controllo di spazio e RAM: se manca qualcosa, l'app dice all'incirca quanto liberare e la registrazione resta bloccata.*
+
+### Fixed · Corretto
+- Going back quickly from the video could leave the camera busy or crash the app.
+  · *Tornare indietro velocemente dal video poteva lasciare la fotocamera occupata o far chiudere l'app.*
+- The record button is enabled only once frames really arrive from the camera; Back while recording stops it
+  instead of leaving the app.
+  · *Il tasto di registrazione si attiva solo quando arrivano davvero i fotogrammi; «indietro» durante la registrazione
+  la ferma invece di uscire dall'app.*
+- A microphone failure no longer fills the memory or loses the video.
+  · *Un problema al microfono non riempie più la memoria e non fa perdere il video.*
+
 ## [0.4.0] — 2026-12-08
 
 ### Changed · Modificato

@@ -7,6 +7,8 @@ import android.os.SystemClock
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,6 +55,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.beyvideoassist.R
+import com.beyvideoassist.ResourceCheck
+import com.beyvideoassist.Shortage
 import com.beyvideoassist.VideoFiles
 import com.beyvideoassist.recorder.CaptureConfigChooser
 import com.beyvideoassist.recorder.VideoRecorder
@@ -60,6 +64,9 @@ import kotlinx.coroutines.delay
 import java.io.File
 
 private const val MAX_DURATION_MS = 60_000L
+/** Shorter recordings may not contain a single playable frame. */
+private const val MIN_DURATION_MS = 500L
+private const val READY_TIMEOUT_MS = 6_000L
 
 @Composable
 fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
@@ -101,11 +108,24 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
     var elapsedMs by remember { mutableLongStateOf(0L) }
     var sessionKey by remember { mutableIntStateOf(0) }
     val errorFormat = stringResource(R.string.camera_error)
+    val stuckMsg = stringResource(R.string.camera_stuck)
+    val recordFailedMsg = stringResource(R.string.record_failed)
 
+    // Enough storage and RAM? Checked at start, on every return to the app and before recording.
+    var shortage by remember { mutableStateOf<Shortage?>(null) }
+    var showShortage by remember { mutableStateOf(false) }
+    fun checkResources(): Boolean {
+        shortage = ResourceCheck.check(context, config.videoBitrate, MAX_DURATION_MS / 1000)
+        showShortage = shortage != null
+        return shortage == null
+    }
     val listener = remember {
         object : VideoRecorder.Listener {
             override fun onReady() { ready = true; error = null }
-            override fun onError(message: String) { error = errorFormat.format(message) }
+            override fun onError(message: String) {
+                ready = false
+                error = errorFormat.format(message)
+            }
         }
     }
 
@@ -114,7 +134,12 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
         r.stopRecording { ok ->
             finishing = false
             recording = false
-            if (ok) onRecorded(f, config.fps) else sessionKey++ // reopen the camera
+            if (ok) {
+                onRecorded(f, config.fps)
+            } else {
+                Toast.makeText(context, recordFailedMsg, Toast.LENGTH_LONG).show()
+                sessionKey++ // reopen the camera
+            }
         }
     }
 
@@ -122,7 +147,9 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
     DisposableEffect(surface, resumed, sessionKey) {
         val s = surface
         if (s == null || !resumed) return@DisposableEffect onDispose { }
-        val f = VideoFiles.newVideoFile(context)
+        val f = VideoFiles.newVideoFile(context) // also removes the previous video
+        checkResources()
+        error = null
         val audio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         val r = VideoRecorder(context, config, f, audio)
@@ -136,6 +163,40 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
             r.close()
             recorder = null
             ready = false
+        }
+    }
+
+    // The camera never became ready (busy, or the phone is out of resources).
+    LaunchedEffect(recorder, ready) {
+        if (recorder != null && !ready) {
+            delay(READY_TIMEOUT_MS)
+            if (error == null) error = stuckMsg
+        }
+    }
+
+    fun stop() {
+        val r = recorder ?: return
+        val f = file ?: return
+        if (!finishing && SystemClock.elapsedRealtime() - startedAt >= MIN_DURATION_MS) finish(r, f)
+    }
+
+    fun start() {
+        val r = recorder ?: return
+        // Record only when everything is in order.
+        if (!ready || !resumed || recording || finishing || surface?.isValid != true) return
+        if (!checkResources()) return
+        startedAt = SystemClock.elapsedRealtime()
+        elapsedMs = 0
+        recording = true
+        r.startRecording(listener)
+    }
+
+    // Back while recording stops it; while the file is being written it does nothing.
+    BackHandler(enabled = recording || finishing) { stop() }
+
+    if (showShortage) {
+        shortage?.let {
+            ResourceDialog(it, onRecheck = { checkResources() }, onDismiss = { showShortage = false })
         }
     }
 
@@ -226,23 +287,18 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
                 Box(
                     Modifier.size(84.dp).clip(CircleShape).border(5.dp, Color.White, CircleShape)
                         .semantics { contentDescription = label }
-                        .clickable(enabled = ready) {
-                            val r = recorder ?: return@clickable
-                            val f = file ?: return@clickable
-                            if (!recording) {
-                                r.startRecording(listener)
-                                startedAt = SystemClock.elapsedRealtime()
-                                elapsedMs = 0
-                                recording = true
-                            } else {
-                                finish(r, f)
+                        .clickable(enabled = ready || error != null) {
+                            when {
+                                recording -> stop()
+                                ready -> start()
+                                else -> sessionKey++ // retry after an error
                             }
                         },
                     contentAlignment = Alignment.Center,
                 ) {
                     val inner = if (recording) Modifier.size(32.dp).clip(RoundedCornerShape(6.dp))
                     else Modifier.size(64.dp).clip(CircleShape)
-                    Box(inner.background(if (ready) Color(0xFFE53935) else Color.Gray))
+                    Box(inner.background(if (ready && (recording || shortage == null)) Color(0xFFE53935) else Color.Gray))
                 }
                 Spacer(Modifier.height(4.dp))
             }

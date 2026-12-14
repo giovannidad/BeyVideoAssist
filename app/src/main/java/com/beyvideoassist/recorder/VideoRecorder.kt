@@ -47,8 +47,7 @@ class VideoRecorder(
 
     private val appContext = context.applicationContext
     private val cameraManager = appContext.getSystemService(CameraManager::class.java)
-    private val cameraThread = HandlerThread("camera").apply { start() }
-    private val cameraHandler = Handler(cameraThread.looper)
+    private val cameraHandler = sharedCameraHandler
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var device: CameraDevice? = null
@@ -70,6 +69,18 @@ class VideoRecorder(
         private set
 
     private val tag = "VideoRecorder"
+    @Volatile private var releasing = false
+
+    private companion object {
+        /**
+         * One camera thread for the whole app, never stopped: a camera that finishes opening after
+         * its screen is gone still gets its callback (and is closed), and a new session is always
+         * handled after the previous one was released.
+         */
+        val sharedCameraHandler: Handler by lazy {
+            Handler(HandlerThread("camera").apply { start() }.looper)
+        }
+    }
 
     /**
      * Clock used by the encoder's timestamps. The camera reports its timestamp source, but some
@@ -94,18 +105,25 @@ class VideoRecorder(
     fun open(preview: Surface, listener: Listener) {
         previewSurface = preview
         cameraHandler.post {
+            if (closed) return@post
             try {
                 prepareVideoEncoder()
                 cameraManager.openCamera(config.cameraId, object : CameraDevice.StateCallback() {
                     override fun onOpened(camera: CameraDevice) {
                         if (closed) { camera.close(); return }
                         device = camera
-                        createSession(camera, listener)
+                        try {
+                            createSession(camera, listener)
+                        } catch (e: Exception) { // e.g. the preview surface was just destroyed
+                            Log.e(tag, "session failed", e)
+                            postError(listener, e.message ?: "session")
+                        }
                     }
 
                     override fun onDisconnected(camera: CameraDevice) {
                         camera.close()
                         device = null
+                        postError(listener, "camera disconnected")
                     }
 
                     override fun onError(camera: CameraDevice, error: Int) {
@@ -127,9 +145,7 @@ class VideoRecorder(
         val fps = config.fps
         val format = MediaFormat.createVideoFormat(CaptureConfigChooser.VIDEO_MIME, w, h).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            // Generous bitrate because of the short GOP (fast seeking). ~45 Mbps for 720p@240.
-            val bitrate = min(80_000_000L, (w.toLong() * h * fps * 0.2).toLong()).toInt()
-            setInteger(MediaFormat.KEY_BIT_RATE, max(bitrate, 8_000_000))
+            setInteger(MediaFormat.KEY_BIT_RATE, config.videoBitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_OPERATING_RATE, fps)
             setInteger(MediaFormat.KEY_PRIORITY, 0) // realtime
@@ -165,9 +181,8 @@ class VideoRecorder(
                     // camera HALs (e.g. Qualcomm) stall if the recording stream is not drained.
                     val enc = videoEncoder!!
                     enc.start()
-                    videoThread = Thread({ drainVideo(enc) }, "video-encoder").apply { start() }
+                    videoThread = Thread({ drainVideo(enc, listener) }, "video-encoder").apply { start() }
                     setRepeating()
-                    mainHandler.post { if (!closed) listener.onReady() }
                 } catch (e: Exception) {
                     Log.e(tag, "preview failed", e)
                     postError(listener, e.message ?: "preview")
@@ -261,12 +276,14 @@ class VideoRecorder(
         }
     }
 
-    private fun drainVideo(enc: MediaCodec) {
+    /** Reports ready only once the first frame has gone through camera and encoder. */
+    private fun drainVideo(enc: MediaCodec, listener: Listener) {
+        var ready = false
         val info = MediaCodec.BufferInfo()
         var clockDetected = false
         var started = false // first keyframe after the start of the recording was written
         try {
-            while (true) {
+            while (!releasing) {
                 val idx = enc.dequeueOutputBuffer(info, 10_000)
                 when {
                     idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
@@ -284,6 +301,10 @@ class VideoRecorder(
                         val m = muxer
                         val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                         val isKey = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
+                        if (!ready && !isConfig && info.size > 0) {
+                            ready = true
+                            mainHandler.post { if (!closed) listener.onReady() }
+                        }
                         if (buf != null && m != null && !isConfig && info.presentationTimeUs >= recordStartUs) {
                             if (!started && isKey) started = true
                             if (started) m.write(true, buf, info)
@@ -359,6 +380,7 @@ class VideoRecorder(
             drainAudio(enc, m, info, untilEos = true)
         } catch (e: Exception) {
             Log.e(tag, "audio failed", e)
+            m.dropAudio()
         } finally {
             runCatching { record?.stop() }
             runCatching { record?.release() }
@@ -396,10 +418,7 @@ class VideoRecorder(
             stopRecording { }
         }
         closed = true
-        cameraHandler.post {
-            if (!isRecording) releaseCamera()
-            cameraThread.quitSafely()
-        }
+        cameraHandler.post { if (!isRecording) releaseCamera() }
     }
 
     private fun releaseCamera() {
@@ -407,6 +426,8 @@ class VideoRecorder(
         session = null
         runCatching { device?.close() }
         device = null
+        releasing = true // let the drain thread leave the encoder before releasing it
+        runCatching { videoThread?.join(500) }
         runCatching { videoEncoder?.stop() }
         runCatching { videoEncoder?.release() }
         videoEncoder = null
