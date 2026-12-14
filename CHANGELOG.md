@@ -5,6 +5,12 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.6.0] — 2026-12-14
+
+### Added · Aggiunto
+- After an update, the app and the web app show once what has changed since the version you had.
+  · *Dopo un aggiornamento, app e web app mostrano una volta cosa è cambiato rispetto alla versione che avevi.*
+
 ## [0.5.0] — 2026-12-14
 
 ### Added · Aggiunto

@@ -43,6 +43,7 @@ import com.beyvideoassist.ui.CameraScreen
 import com.beyvideoassist.ui.PlayerScreen
 import com.beyvideoassist.ui.SplashScreen
 import com.beyvideoassist.ui.UpdateDialog
+import com.beyvideoassist.ui.WhatsNewDialog
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -81,7 +82,14 @@ private fun App() {
         SplashScreen(onDone = { update = it; splashDone = true })
         return
     }
-    update?.let { UpdateDialog(it, onDismiss = { update = null }) }
+    // After an update: what changed. It waits for the update dialog, if there is one.
+    var news by remember { mutableStateOf(WhatsNew.pending(context)) }
+    val available = update
+    if (available != null) {
+        UpdateDialog(available, onDismiss = { update = null })
+    } else if (news.isNotEmpty()) {
+        WhatsNewDialog(news, onDismiss = { WhatsNew.markSeen(context); news = emptyList() })
+    }
 
     val required = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
     fun granted() = required.all {

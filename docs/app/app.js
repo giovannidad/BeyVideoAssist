@@ -9,7 +9,6 @@ const STR = {
     iosHint: "Su iPhone, per i 240 fps: registra in «Slow-mo» con l'app Fotocamera, poi tocca «Apri un video». Per mettere un video o una foto nell'app Foto, tocca ⬇ o 📷 e scegli «Salva video» / «Salva immagine».",
     installHint: "Per averla come un'app: tocca Condividi → «Aggiungi alla schermata Home».",
     version: "Versione", checkingUpdates: "Cerco aggiornamenti…", updating: "Installo l'aggiornamento…",
-    updated: "Aggiornata alla versione {v}",
     privacy: "🔒 Il video resta solo sul telefono, in memoria: niente viene caricato o salvato se non tocchi Salva.",
     back: "Indietro", newVideo: "Nuovo video", save: "Salva", share: "Condividi",
     prevFrame: "Fotogramma precedente", nextFrame: "Fotogramma successivo", playPause: "Play/pausa",
@@ -23,7 +22,7 @@ const STR = {
     savedGalleryVideo: "Video salvato in Download: lo trovi nella Galleria", savedGalleryPhoto: "Foto salvata in Download: la trovi nella Galleria",
     savedVideo: "Video salvato nei download", savedPhoto: "Foto salvata nei download",
     readyVideo: "Video pronto", readyPhoto: "Foto pronta", saveToPhotos: "Salva nelle Foto",
-    menu: "Menu", about: "Informazioni", sourceCode: "Codice sorgente su GitHub", webApp: "App web",
+    menu: "Menu", whatsNew: "Novità", about: "Informazioni", sourceCode: "Codice sorgente su GitHub", webApp: "App web",
     aboutText: "App gratuita e open source per rivedere le battaglie al rallentatore. Il codice, le versioni Android e le segnalazioni sono sul repository GitHub.",
     openRepo: "Apri il repository", license: "Licenza GNU GPL v3.0",
   },
@@ -33,7 +32,6 @@ const STR = {
     iosHint: "On iPhone, for 240 fps: record in “Slo-mo” with the Camera app, then tap “Open a video”. To put a video or photo in the Photos app, tap ⬇ or 📷 and choose “Save Video” / “Save Image”.",
     installHint: "To use it like an app: tap Share → “Add to Home Screen”.",
     version: "Version", checkingUpdates: "Checking for updates…", updating: "Installing the update…",
-    updated: "Updated to version {v}",
     privacy: "🔒 The video stays on your phone, in memory: nothing is uploaded or saved unless you tap Save.",
     back: "Back", newVideo: "New video", save: "Save", share: "Share",
     prevFrame: "Previous frame", nextFrame: "Next frame", playPause: "Play/pause",
@@ -47,7 +45,7 @@ const STR = {
     savedGalleryVideo: "Video saved to Download: you'll find it in the Gallery", savedGalleryPhoto: "Photo saved to Download: you'll find it in the Gallery",
     savedVideo: "Video saved to downloads", savedPhoto: "Photo saved to downloads",
     readyVideo: "Video ready", readyPhoto: "Photo ready", saveToPhotos: "Save to Photos",
-    menu: "Menu", about: "About", sourceCode: "Source code on GitHub", webApp: "Web app",
+    menu: "Menu", whatsNew: "What's new", about: "About", sourceCode: "Source code on GitHub", webApp: "Web app",
     aboutText: "Free, open-source app to review battles in slow motion. Source code, Android releases and issues are on the GitHub repository.",
     openRepo: "Open the repository", license: "GNU GPL v3.0 license",
   },
@@ -85,7 +83,13 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "0.3.0";
+const APP_VERSION = "0.6.0";
+// Shown once after an update. Add the new version on top at every release of the web app.
+const NEWS = [
+  { version: "0.6.0", it: ["Dopo ogni aggiornamento l'app mostra cosa è cambiato."], en: ["After every update the app shows what has changed."] },
+];
+// A service worker already in control at load time means this is not the first visit.
+const RETURNING = !!navigator.serviceWorker?.controller;
 const screens = { splash: $("#splash"), home: $("#home"), camera: $("#camera"), player: $("#player"), about: $("#about") };
 let screen = "splash";
 let aboutReturn = "home";
@@ -751,6 +755,30 @@ async function runSplash() {
   const left = 1400 - (performance.now() - start);
   if (left > 0) await sleep(left);
   show("home");
-  if (justUpdated) toast(T.updated.replace("{v}", APP_VERSION));
+  showNews(justUpdated);
+}
+
+function isNewer(a, b) {
+  const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+
+function showNews(justUpdated) {
+  let seen = null;
+  try { seen = localStorage.getItem("bvaSeen"); } catch { /* private mode */ }
+  const news = seen ? NEWS.filter(n => isNewer(n.version, seen))
+    : (justUpdated || RETURNING) ? NEWS.filter(n => n.version === APP_VERSION) : [];
+  const done = () => { try { localStorage.setItem("bvaSeen", APP_VERSION); } catch {} };
+  if (!news.length) { done(); return; }
+  $("#newsList").replaceChildren(...news.flatMap(n => {
+    const title = document.createElement("strong");
+    title.textContent = `${T.version} ${n.version}`;
+    const list = document.createElement("ul");
+    list.append(...n[LANG].map(text => Object.assign(document.createElement("li"), { textContent: text })));
+    return [title, list];
+  }));
+  $("#news").hidden = false;
+  $("#newsOk").onclick = () => { done(); $("#news").hidden = true; };
 }
 runSplash();

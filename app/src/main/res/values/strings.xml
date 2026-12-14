@@ -59,4 +59,18 @@
     <string name="resources_close">Close</string>
     <string name="record_failed">Recording failed or too short. Try again.</string>
     <string name="camera_stuck">The camera is not responding. Tap the button to retry.</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="whats_new_ok">OK</string>
+    <string-array name="whats_new_0_6_0">
+        <item>After every update the app shows what has changed.</item>
+    </string-array>
+    <string-array name="whats_new_0_5_0">
+        <item>If storage or RAM is short, the app tells you how much to free before recording.</item>
+        <item>Going back quickly from a video no longer leaves the camera busy or closes the app.</item>
+        <item>The record button turns on only when the camera is really ready.</item>
+        <item>If the microphone fails, the video is kept without sound.</item>
+    </string-array>
+    <string-array name="whats_new_0_4_0">
+        <item>Updates are downloaded and installed from inside the app.</item>
+    </string-array>
 </resources>

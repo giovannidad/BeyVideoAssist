@@ -41,6 +41,7 @@ se non lo vuoi tu**.
 - 📱 Solo verticale, segue il tema chiaro/scuro del telefono, in italiano e inglese.
 - 🚀 **Schermata iniziale** che all'avvio controlla se c'è una nuova versione e, se vuoi, la scarica e la installa.
 - 🧹 **Controllo delle risorse**: se spazio o RAM non bastano, l'app dice all'incirca quanto liberare prima di registrare.
+- 🆕 **Novità**: dopo un aggiornamento, un breve elenco di cosa è cambiato.
 - 🚫 Niente pubblicità, niente tracciamento. Internet serve solo per il controllo aggiornamenti ([dettagli](PRIVACY.md)).
 
 ## Scaricare e installare

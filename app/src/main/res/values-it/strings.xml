@@ -58,4 +58,18 @@
     <string name="resources_close">Chiudi</string>
     <string name="record_failed">Registrazione non riuscita o troppo breve. Riprova.</string>
     <string name="camera_stuck">La fotocamera non risponde. Tocca il pulsante per riprovare.</string>
+    <string name="whats_new">Novità</string>
+    <string name="whats_new_ok">OK</string>
+    <string-array name="whats_new_0_6_0">
+        <item>Dopo ogni aggiornamento l\'app mostra cosa è cambiato.</item>
+    </string-array>
+    <string-array name="whats_new_0_5_0">
+        <item>Se spazio o RAM non bastano, l\'app dice quanto liberare prima di registrare.</item>
+        <item>Tornare indietro in fretta da un video non lascia più la fotocamera occupata né chiude l\'app.</item>
+        <item>Il tasto di registrazione si attiva solo quando la fotocamera è davvero pronta.</item>
+        <item>Se il microfono non funziona, il video viene salvato senza audio.</item>
+    </string-array>
+    <string-array name="whats_new_0_4_0">
+        <item>Gli aggiornamenti si scaricano e si installano dall\'app.</item>
+    </string-array>
 </resources>
