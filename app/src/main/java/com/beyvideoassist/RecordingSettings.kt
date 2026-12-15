@@ -14,6 +14,9 @@ object RecordingSettings {
     fun fps(context: Context): Int = prefs(context).getInt("fps", 0)
     fun setFps(context: Context, fps: Int) = prefs(context).edit().putInt("fps", fps).apply()
 
+    fun assisted(context: Context): Boolean = prefs(context).getBoolean("assisted", false)
+    fun setAssisted(context: Context, on: Boolean) = prefs(context).edit().putBoolean("assisted", on).apply()
+
     fun maxSeconds(context: Context): Int =
         prefs(context).getInt("seconds", DEFAULT_SECONDS).takeIf { it in DURATIONS } ?: DEFAULT_SECONDS
     fun setMaxSeconds(context: Context, seconds: Int) = prefs(context).edit().putInt("seconds", seconds).apply()

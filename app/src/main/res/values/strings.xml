@@ -83,4 +83,20 @@
         <item>Choose the maximum length of the video, from 10 seconds to 3 minutes.</item>
         <item>Shared videos are converted to 1080×1920, ready for Instagram. Save keeps the original quality.</item>
     </string-array>
+    <string name="assisted_off">Assisted mode: off</string>
+    <string name="assisted_on">Assisted mode: on</string>
+    <string name="assisted_hint">Point the oval at the stadium and keep hands outside it</string>
+    <string name="assisted_preparing">Preparing the voice…</string>
+    <string name="launch_early">Early launch!</string>
+    <string name="launch_late">Late launch!</string>
+    <string-array name="countdown_words">
+        <item>3</item>
+        <item>2</item>
+        <item>1</item>
+        <item>Ready</item>
+        <item>Launch!</item>
+    </string-array>
+    <string-array name="whats_new_0_8_0">
+        <item>Assisted mode: a spoken countdown, “3, 2, 1, Ready, Launch!”, and a red frame if a top starts too early or too late.</item>
+    </string-array>
 </resources>

@@ -48,7 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import com.beyvideoassist.assist.Countdown
+import com.beyvideoassist.assist.CountdownAudio
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -115,6 +119,14 @@ private fun CameraContent(
 ) {
     val context = LocalContext.current
     val maxDurationMs = maxSeconds * 1000L
+    var assisted by remember { mutableStateOf(RecordingSettings.assisted(context)) }
+    var countdown by remember { mutableStateOf<Countdown?>(null) }
+    var preview by remember { mutableStateOf<SurfaceView?>(null) }
+    val words = stringArrayResource(R.array.countdown_words).toList()
+    // The voice is prepared as soon as the mode is on, so recording starts without waiting.
+    LaunchedEffect(assisted) {
+        if (assisted && countdown == null) countdown = CountdownAudio.create(context, words)
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     var resumed by remember {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -218,6 +230,7 @@ private fun CameraContent(
         val r = recorder ?: return
         // Record only when everything is in order.
         if (!ready || !resumed || recording || finishing || surface?.isValid != true) return
+        if (assisted && countdown == null) return
         if (!checkResources()) return
         startedAt = SystemClock.elapsedRealtime()
         elapsedMs = 0
@@ -255,6 +268,7 @@ private fun CameraContent(
             modifier = Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect),
             factory = { ctx ->
                 SurfaceView(ctx).apply {
+                    preview = this
                     holder.setFixedSize(config.size.width, config.size.height)
                     holder.addCallback(object : SurfaceHolder.Callback {
                         override fun surfaceCreated(holder: SurfaceHolder) = Unit
@@ -268,6 +282,16 @@ private fun CameraContent(
                 }
             },
         )
+
+        if (assisted) {
+            val active = countdown
+            if (recording && !finishing && active != null) {
+                AssistedRecording(active, preview, words)
+            }
+            if (!finishing) {
+                ArenaGuide(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
+            }
+        }
 
         // Top: capture mode, or timer while recording.
         Row(
@@ -314,6 +338,23 @@ private fun CameraContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!recording && !finishing) {
+                if (assisted) {
+                    Text(
+                        stringResource(if (countdown == null) R.string.assisted_preparing else R.string.assisted_hint),
+                        color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp)
+                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+                Text(
+                    stringResource(if (assisted) R.string.assisted_on else R.string.assisted_off),
+                    color = Color.White, fontSize = 14.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(50))
+                        .background(if (assisted) Color(0xFF2E7D32) else Color.Black.copy(alpha = 0.55f))
+                        .clickable { assisted = !assisted; RecordingSettings.setAssisted(context, assisted) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OptionChip(
                         label = stringResource(R.string.fps_value, config.fps),
@@ -360,7 +401,7 @@ private fun CameraContent(
                 ) {
                     val inner = if (recording) Modifier.size(32.dp).clip(RoundedCornerShape(6.dp))
                     else Modifier.size(64.dp).clip(CircleShape)
-                    Box(inner.background(if (ready && (recording || shortage == null)) Color(0xFFE53935) else Color.Gray))
+                    Box(inner.background(if (ready && (recording || (shortage == null && (!assisted || countdown != null)))) Color(0xFFE53935) else Color.Gray))
                 }
                 Spacer(Modifier.height(4.dp))
             }

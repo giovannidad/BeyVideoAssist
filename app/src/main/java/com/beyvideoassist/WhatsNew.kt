@@ -11,6 +11,7 @@ object WhatsNew {
     data class Release(val version: String, val notes: Int)
 
     private val releases = listOf(
+        Release("0.8.0", R.array.whats_new_0_8_0),
         Release("0.7.0", R.array.whats_new_0_7_0),
         Release("0.6.0", R.array.whats_new_0_6_0),
         Release("0.5.0", R.array.whats_new_0_5_0),

@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.8.0] — 2026-12-16
+
+### Added · Aggiunto
+- Assisted mode: spoken and on-screen countdown ("3, 2, 1, Ready, Launch!") and a thick red frame when motion in the
+  stadium starts before or after the word "Launch". Detection is motion-based and meant as an aid for the referee.
+  · *Modalità assistita: conto alla rovescia a voce e a video («3, 2, 1, Pronti, Lancio!») e contorno rosso spesso quando il
+  movimento nell'arena inizia prima o dopo la parola «Lancio». Il rilevamento è basato sul movimento ed è un aiuto per l'arbitro.*
+
 ## [0.7.0] — 2026-12-15
 
 ### Added · Aggiunto

@@ -1,0 +1,66 @@
+package com.beyvideoassist.assist
+
+import kotlin.math.abs
+
+enum class Verdict { EARLY, ON_TIME, LATE }
+
+/** Valid window for a launch, in ms from the start of the countdown: from the L to the O of "Lancio". */
+data class LaunchWindow(val startMs: Long, val endMs: Long) {
+    fun judge(onsetMs: Long, toleranceMs: Long = TOLERANCE_MS): Verdict = when {
+        onsetMs < startMs - toleranceMs -> Verdict.EARLY
+        onsetMs > endMs + toleranceMs -> Verdict.LATE
+        else -> Verdict.ON_TIME
+    }
+
+    companion object {
+        /** Preview sampling and audio output are not frame-exact. */
+        const val TOLERANCE_MS = 80L
+    }
+}
+
+/**
+ * Finds the moment something starts moving inside the arena, from small snapshots of the preview.
+ *
+ * Snapshots are [size] x [size] luminance grids of the whole frame; only the central oval (the
+ * guide drawn on screen) is watched. Motion must last two snapshots in a row, and a change of
+ * almost everything at once is ignored (the phone was bumped, or the light changed).
+ */
+class LaunchDetector(private val size: Int) {
+    private var previous: IntArray? = null
+    private var candidateMs = -1L
+
+    /** Time of the first snapshot with motion, or null while nothing has started. */
+    var onsetMs: Long? = null
+        private set
+
+    private val mask = BooleanArray(size * size) { i ->
+        val x = ((i % size) + 0.5f) / size - 0.5f
+        val y = ((i / size) + 0.5f) / size - 0.5f
+        x * x + y * y <= RADIUS * RADIUS
+    }
+    private val watched = mask.count { it }
+
+    fun add(luma: IntArray, timeMs: Long): Long? {
+        require(luma.size == size * size)
+        val before = previous
+        previous = luma.copyOf()
+        if (before == null || onsetMs != null) return onsetMs
+        var changed = 0
+        for (i in luma.indices) if (mask[i] && abs(luma[i] - before[i]) > PIXEL_DELTA) changed++
+        val fraction = changed.toFloat() / watched
+        if (fraction in MIN_FRACTION..MAX_FRACTION) {
+            if (candidateMs < 0) candidateMs = timeMs else onsetMs = candidateMs
+        } else {
+            candidateMs = -1L
+        }
+        return onsetMs
+    }
+
+    companion object {
+        /** Radius of the watched oval, as a fraction of the frame's width and height. */
+        const val RADIUS = 0.34f
+        const val PIXEL_DELTA = 28
+        const val MIN_FRACTION = 0.012f
+        const val MAX_FRACTION = 0.65f
+    }
+}

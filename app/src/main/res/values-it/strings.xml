@@ -82,4 +82,20 @@
         <item>Scegli la durata massima del video, da 10 secondi a 3 minuti.</item>
         <item>I video condivisi vengono convertiti in 1080×1920, pronti per Instagram. Salva mantiene la qualità originale.</item>
     </string-array>
+    <string name="assisted_off">Modalità assistita: no</string>
+    <string name="assisted_on">Modalità assistita: sì</string>
+    <string name="assisted_hint">Punta l\'ovale sull\'arena e tieni le mani fuori</string>
+    <string name="assisted_preparing">Preparo la voce…</string>
+    <string name="launch_early">Partenza anticipata!</string>
+    <string name="launch_late">Partenza in ritardo!</string>
+    <string-array name="countdown_words">
+        <item>3</item>
+        <item>2</item>
+        <item>1</item>
+        <item>Pronti</item>
+        <item>Lancio!</item>
+    </string-array>
+    <string-array name="whats_new_0_8_0">
+        <item>Modalità assistita: conto alla rovescia a voce, «3, 2, 1, Pronti, Lancio!», e contorno rosso se una trottola parte troppo presto o troppo tardi.</item>
+    </string-array>
 </resources>

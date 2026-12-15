@@ -38,6 +38,7 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
 - 📱 Portrait only, follows your phone's light/dark theme, available in English and Italian.
 - 🧹 **Resource check**: if storage or RAM is short, the app says roughly how much to free before you can record.
 - 🆕 **What's new**: after an update, a short list of what changed.
+- 🏁 **Assisted mode**: spoken countdown "3, 2, 1, Ready, Launch!" and a red frame if a top starts too early or too late.
 - 🚀 **Splash screen** that checks for a new version at startup, then downloads and installs it if you agree.
 - 🚫 No ads, no tracking. The internet is used only for the update check ([details](PRIVACY.md)).
 
