@@ -2,6 +2,7 @@ package com.beyvideoassist.ui
 
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.util.Log
 import android.view.TextureView
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,7 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -72,8 +75,11 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import com.beyvideoassist.R
+import com.beyvideoassist.SocialExport
 import com.beyvideoassist.VideoFiles
 import com.beyvideoassist.player.FrameSeeker
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -186,6 +192,44 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
             Toast.makeText(context, if (ok) savedMsg else failedMsg, Toast.LENGTH_SHORT).show()
         }
     }
+    // Share: a copy at the size social networks want; the original if the phone cannot convert it.
+    var shareJob by remember { mutableStateOf<Job?>(null) }
+    var shareProgress by remember { mutableIntStateOf(0) }
+    val shareFallbackMsg = stringResource(R.string.share_original)
+    fun share() {
+        if (shareJob != null) return
+        player.pause()
+        shareProgress = 0
+        shareJob = scope.launch {
+            try {
+                val out = try {
+                    SocialExport.export(context, file, fps) { shareProgress = it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("PlayerScreen", "social export failed", e)
+                    Toast.makeText(context, shareFallbackMsg, Toast.LENGTH_LONG).show()
+                    file
+                }
+                VideoFiles.share(context, out)
+            } finally {
+                shareJob = null
+            }
+        }
+    }
+    shareJob?.let { job ->
+        AlertDialog(
+            onDismissRequest = { job.cancel() },
+            title = { Text(stringResource(R.string.share_preparing)) },
+            text = {
+                LinearProgressIndicator(progress = { shareProgress / 100f }, modifier = Modifier.fillMaxWidth())
+            },
+            confirmButton = {
+                TextButton(onClick = { job.cancel() }) { Text(stringResource(R.string.update_cancel)) }
+            },
+        )
+    }
+
     // Frame photo: the frame on screen, at the video's full resolution.
     fun savePhoto() = withWritePermission {
         player.pause()
@@ -222,7 +266,7 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
             IconButton(onClick = { save() }) {
                 Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.save))
             }
-            IconButton(onClick = { player.pause(); VideoFiles.share(context, file) }) {
+            IconButton(onClick = { share() }) {
                 Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share))
             }
             OverflowMenu(onAbout = onAbout, onOpen = { player.pause() })

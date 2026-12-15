@@ -9,10 +9,7 @@ import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.util.Size
 
-/**
- * The best capture mode this device can do with its rear camera.
- * Chosen at runtime so the app works on any phone: 240 fps, then 120, then 60, then 30.
- */
+/** One capture mode of the rear camera. */
 data class CaptureConfig(
     val cameraId: String,
     val size: Size,
@@ -32,17 +29,22 @@ object CaptureConfigChooser {
     private const val MAX_PIXELS = 1920 * 1080
     const val VIDEO_MIME = MediaFormat.MIMETYPE_VIDEO_AVC
 
-    fun choose(manager: CameraManager): CaptureConfig? {
+    /**
+     * Every frame rate this device can record at with its rear camera, one mode per rate,
+     * fastest first (240, 120, 60, 30). Empty if there is no rear camera.
+     */
+    fun options(manager: CameraManager): List<CaptureConfig> {
+        val found = ArrayList<CaptureConfig>()
         val cameraId = manager.cameraIdList.firstOrNull { id ->
             manager.getCameraCharacteristics(id)
                 .get(CameraCharacteristics.LENS_FACING) == CameraMetadata.LENS_FACING_BACK
-        } ?: return null
+        } ?: return found
 
         val ch = manager.getCameraCharacteristics(cameraId)
         val orientation = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
         val realtime = ch.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
             CameraMetadata.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
-        val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) ?: return null
+        val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) ?: return found
         val caps = ch.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES) ?: IntArray(0)
 
         // 1. Constrained high-speed session (120/240 fps) if the camera supports it.
@@ -61,7 +63,7 @@ object CaptureConfigChooser {
                         .thenByDescending { it.width * it.height })
                     .firstOrNull()
                 if (best != null) {
-                    return CaptureConfig(cameraId, best, target, true, orientation, realtime)
+                    found += CaptureConfig(cameraId, best, target, true, orientation, realtime)
                 }
             }
         }
@@ -78,10 +80,13 @@ object CaptureConfigChooser {
                 val minFrameNs = map.getOutputMinFrameDuration(MediaCodec::class.java, s)
                 (minFrameNs == 0L || minFrameNs <= 1_000_000_000L / target) && encoderSupports(s, target)
             } ?: continue
-            return CaptureConfig(cameraId, size, target, false, orientation, realtime)
+            found += CaptureConfig(cameraId, size, target, false, orientation, realtime)
         }
-        val fallback = sizes.firstOrNull() ?: Size(1280, 720)
-        return CaptureConfig(cameraId, fallback, 30, false, orientation, realtime)
+        if (found.isEmpty()) {
+            val fallback = sizes.firstOrNull() ?: Size(1280, 720)
+            found += CaptureConfig(cameraId, fallback, 30, false, orientation, realtime)
+        }
+        return found
     }
 
     private fun encoderSupports(size: Size, fps: Int): Boolean {

@@ -26,8 +26,8 @@ se non lo vuoi tu**.
 
 ## Funzionalità
 
-- 🎥 **Registrazione ad alta velocità** con la fotocamera posteriore, alla frequenza più alta che
-  il telefono supporta: 240 fps → 120 fps → 60 fps → 30 fps, scelta automaticamente. Con audio.
+- 🎥 **Registrazione ad alta velocità** con la fotocamera posteriore, alla frequenza che scegli tra quelle
+  supportate dal telefono (240, 120, 60 o 30 fps) e con la durata massima che preferisci. Con audio.
 - 🐢 **Rallentatore** a 0.1× · ¼× · ½× · 1× e **avanti veloce** a 2× · 4× · 8×.
   L'audio rallenta insieme al video.
 - 🎛️ **Rotella**: girala piano per avanzare di un fotogramma alla volta (con una leggera vibrazione),
@@ -37,7 +37,7 @@ se non lo vuoi tu**.
 - 📸 **Foto del fotogramma**: salva il fotogramma a schermo come immagine a piena risoluzione.
 - 🔒 **Privata di serie**: il video non finisce mai nella Galleria. Resta nella memoria privata
   dell'app e viene cancellato quando ne registri uno nuovo o chiudi l'app.
-- 💾 **Salva** in `Movies/BeyVideoAssist` oppure **Condividi** con qualsiasi app: due tasti separati.
+- 💾 **Salva** in `Movies/BeyVideoAssist` oppure **Condividi** con qualsiasi app (convertito in 1080×1920 per Instagram e gli altri social): due tasti separati.
 - 📱 Solo verticale, segue il tema chiaro/scuro del telefono, in italiano e inglese.
 - 🚀 **Schermata iniziale** che all'avvio controlla se c'è una nuova versione e, se vuoi, la scarica e la installa.
 - 🧹 **Controllo delle risorse**: se spazio o RAM non bastano, l'app dice all'incirca quanto liberare prima di registrare.

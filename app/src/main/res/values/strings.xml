@@ -73,4 +73,14 @@
     <string-array name="whats_new_0_4_0">
         <item>Updates are downloaded and installed from inside the app.</item>
     </string-array>
+    <string name="fps_value">%1$d fps</string>
+    <string name="fps_title">Frames per second</string>
+    <string name="duration_title">Maximum length</string>
+    <string name="share_preparing">Preparing the video for social media…</string>
+    <string name="share_original">Could not convert the video: sharing the original</string>
+    <string-array name="whats_new_0_7_0">
+        <item>Choose the frames per second to record at.</item>
+        <item>Choose the maximum length of the video, from 10 seconds to 3 minutes.</item>
+        <item>Shared videos are converted to 1080×1920, ready for Instagram. Save keeps the original quality.</item>
+    </string-array>
 </resources>

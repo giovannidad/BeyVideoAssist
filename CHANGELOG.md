@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.7.0] — 2026-12-15
+
+### Added · Aggiunto
+- Choose the recording frame rate among those the phone supports, and the maximum length (10 s to 3 min).
+  · *Scelta dei fotogrammi al secondo tra quelli supportati dal telefono, e della durata massima (da 10 s a 3 min).*
+- Share converts the video to 1080×1920, 30 fps, H.264 for Instagram and other social networks. Save keeps the original.
+  · *Condividi converte il video in 1080×1920, 30 fps, H.264 per Instagram e gli altri social. Salva mantiene l'originale.*
+
 ## [0.6.0] — 2026-12-14
 
 ### Added · Aggiunto

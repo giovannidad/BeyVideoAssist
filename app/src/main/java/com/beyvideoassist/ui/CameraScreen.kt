@@ -28,11 +28,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,15 +60,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.beyvideoassist.R
+import com.beyvideoassist.RecordingSettings
 import com.beyvideoassist.ResourceCheck
 import com.beyvideoassist.Shortage
 import com.beyvideoassist.VideoFiles
+import com.beyvideoassist.recorder.CaptureConfig
 import com.beyvideoassist.recorder.CaptureConfigChooser
 import com.beyvideoassist.recorder.VideoRecorder
 import kotlinx.coroutines.delay
 import java.io.File
 
-private const val MAX_DURATION_MS = 60_000L
 /** Shorter recordings may not contain a single playable frame. */
 private const val MIN_DURATION_MS = 500L
 private const val READY_TIMEOUT_MS = 6_000L
@@ -71,16 +77,44 @@ private const val READY_TIMEOUT_MS = 6_000L
 @Composable
 fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
     val context = LocalContext.current
-    val config = remember {
-        CaptureConfigChooser.choose(context.getSystemService(CameraManager::class.java))
+    val options = remember {
+        CaptureConfigChooser.options(context.getSystemService(CameraManager::class.java))
     }
+    var fps by remember { mutableIntStateOf(RecordingSettings.fps(context)) }
+    var maxSeconds by remember { mutableIntStateOf(RecordingSettings.maxSeconds(context)) }
+    val config = options.firstOrNull { it.fps == fps } ?: options.firstOrNull()
     if (config == null) {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.camera_unavailable), color = Color.White, modifier = Modifier.padding(32.dp))
         }
         return
     }
+    // A different mode needs a new preview surface and a new camera session.
+    key(config) {
+        CameraContent(
+            config = config,
+            options = options,
+            maxSeconds = maxSeconds,
+            onFps = { fps = it; RecordingSettings.setFps(context, it) },
+            onMaxSeconds = { maxSeconds = it; RecordingSettings.setMaxSeconds(context, it) },
+            onRecorded = onRecorded,
+            onAbout = onAbout,
+        )
+    }
+}
 
+@Composable
+private fun CameraContent(
+    config: CaptureConfig,
+    options: List<CaptureConfig>,
+    maxSeconds: Int,
+    onFps: (Int) -> Unit,
+    onMaxSeconds: (Int) -> Unit,
+    onRecorded: (File, Int) -> Unit,
+    onAbout: () -> Unit,
+) {
+    val context = LocalContext.current
+    val maxDurationMs = maxSeconds * 1000L
     val lifecycleOwner = LocalLifecycleOwner.current
     var resumed by remember {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -115,7 +149,7 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
     var shortage by remember { mutableStateOf<Shortage?>(null) }
     var showShortage by remember { mutableStateOf(false) }
     fun checkResources(): Boolean {
-        shortage = ResourceCheck.check(context, config.videoBitrate, MAX_DURATION_MS / 1000)
+        shortage = ResourceCheck.check(context, config.videoBitrate, maxSeconds.toLong())
         showShortage = shortage != null
         return shortage == null
     }
@@ -204,7 +238,7 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
     LaunchedEffect(recording) {
         while (recording) {
             elapsedMs = SystemClock.elapsedRealtime() - startedAt
-            if (elapsedMs >= MAX_DURATION_MS && !finishing) {
+            if (elapsedMs >= maxDurationMs && !finishing) {
                 val r = recorder
                 val f = file
                 if (r != null && f != null) finish(r, f)
@@ -246,7 +280,7 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(Color.Red))
                 Spacer(Modifier.width(8.dp))
                 Text(formatTime(elapsedMs), color = Color.White, fontWeight = FontWeight.Bold)
-                Text("  / ${MAX_DURATION_MS / 1000}s", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                Text("  / ${maxSeconds}s", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
             } else {
                 Text(
                     stringResource(R.string.capture_info, config.fps, config.size.width, config.size.height),
@@ -279,6 +313,34 @@ fun CameraScreen(onRecorded: (File, Int) -> Unit, onAbout: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (!recording && !finishing) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OptionChip(
+                        label = stringResource(R.string.fps_value, config.fps),
+                        title = stringResource(R.string.fps_title),
+                        options = options.map { it.fps },
+                        selected = config.fps,
+                        text = { fps ->
+                            val o = options.first { it.fps == fps }
+                            stringResource(R.string.capture_info, fps, o.size.width, o.size.height)
+                        },
+                        onSelect = onFps,
+                    )
+                    OptionChip(
+                        label = durationLabel(maxSeconds),
+                        title = stringResource(R.string.duration_title),
+                        options = RecordingSettings.DURATIONS,
+                        selected = maxSeconds,
+                        text = { durationLabel(it) },
+                        // A longer video needs more free space: check again.
+                        onSelect = {
+                            onMaxSeconds(it)
+                            shortage = ResourceCheck.check(context, config.videoBitrate, it.toLong())
+                            showShortage = shortage != null
+                        },
+                    )
+                }
+            }
             if (finishing) {
                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(80.dp))
                 Text(stringResource(R.string.finishing), color = Color.White)
@@ -312,4 +374,41 @@ internal fun formatTime(ms: Long): String {
     val sec = (total / 1000) % 60
     val milli = total % 1000
     return "%02d:%02d.%03d".format(min, sec, milli)
+}
+
+@Composable
+private fun durationLabel(seconds: Int): String =
+    if (seconds < 120) "$seconds s" else "${seconds / 60} min"
+
+@Composable
+private fun OptionChip(
+    label: String,
+    title: String,
+    options: List<Int>,
+    selected: Int,
+    text: @Composable (Int) -> String,
+    onSelect: (Int) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Text(
+            "$label  ▾", color = Color.White, fontSize = 14.sp,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.55f))
+                .clickable(onClickLabel = title) { open = true }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Text(
+                title, style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(text(option)) },
+                    leadingIcon = { RadioButton(selected = option == selected, onClick = null) },
+                    onClick = { open = false; if (option != selected) onSelect(option) },
+                )
+            }
+        }
+    }
 }

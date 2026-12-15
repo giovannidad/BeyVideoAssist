@@ -72,4 +72,14 @@
     <string-array name="whats_new_0_4_0">
         <item>Gli aggiornamenti si scaricano e si installano dall\'app.</item>
     </string-array>
+    <string name="fps_value">%1$d fps</string>
+    <string name="fps_title">Fotogrammi al secondo</string>
+    <string name="duration_title">Durata massima</string>
+    <string name="share_preparing">Preparo il video per i social…</string>
+    <string name="share_original">Conversione non riuscita: condivido il video originale</string>
+    <string-array name="whats_new_0_7_0">
+        <item>Scegli a quanti fotogrammi al secondo registrare.</item>
+        <item>Scegli la durata massima del video, da 10 secondi a 3 minuti.</item>
+        <item>I video condivisi vengono convertiti in 1080×1920, pronti per Instagram. Salva mantiene la qualità originale.</item>
+    </string-array>
 </resources>

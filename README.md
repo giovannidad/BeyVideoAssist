@@ -24,7 +24,7 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
 
 ## Features
 
-- 🎥 **High-speed recording** with the rear camera, at the best frame rate your phone supports:
+- 🎥 **High-speed recording** with the rear camera, at the frame rate you choose among those your phone supports:
   240 fps → 120 fps → 60 fps → 30 fps, chosen automatically. Audio included.
 - 🐢 **Slow motion** at 0.1× · ¼× · ½× · 1×, and **fast forward** at 2× · 4× · 8×.
   Audio slows down together with the video.
@@ -34,7 +34,7 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
 - 📸 **Frame photo**: save the frame on screen as a full-resolution picture.
 - 🔒 **Private by default**: the video is never written to your gallery. It lives in the app's
   private storage and is deleted when you record a new one or close the app.
-- 💾 **Save** to `Movies/BeyVideoAssist` or **Share** to any app — two separate buttons.
+- 💾 **Save** to `Movies/BeyVideoAssist` or **Share** to any app (converted to 1080×1920 for Instagram and other social networks) — two separate buttons.
 - 📱 Portrait only, follows your phone's light/dark theme, available in English and Italian.
 - 🧹 **Resource check**: if storage or RAM is short, the app says roughly how much to free before you can record.
 - 🆕 **What's new**: after an update, a short list of what changed.
