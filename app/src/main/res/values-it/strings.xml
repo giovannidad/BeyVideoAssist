@@ -84,7 +84,18 @@
     </string-array>
     <string name="assisted_off">Modalità assistita: no</string>
     <string name="assisted_on">Modalità assistita: sì</string>
-    <string name="assisted_hint">Punta l\'ovale sull\'arena e tieni le mani fuori</string>
+    <string name="assisted_hint">Punta il rettangolo sull\'arena e tieni le mani fuori</string>
+    <string name="area_title">Altezza dell\'area controllata</string>
+    <string name="area_chip">Area: %1$s</string>
+    <string-array name="area_options">
+        <item>Bassa</item>
+        <item>Media</item>
+        <item>Alta</item>
+        <item>Personalizzata…</item>
+    </string-array>
+    <string name="area_edit_hint">Trascina il bordo in alto e quello in basso, poi conferma</string>
+    <string name="area_confirm">Conferma</string>
+    <string name="area_cancel">Annulla</string>
     <string name="assisted_preparing">Preparo la voce…</string>
     <string name="launch_early">Partenza anticipata!</string>
     <string name="launch_late">Partenza in ritardo!</string>
@@ -94,6 +105,9 @@
         <item>1</item>
         <item>Pronti</item>
         <item>Lancio!</item>
+    </string-array>
+    <string-array name="whats_new_0_9_0">
+        <item>Modalità assistita: l\'area controllata ora è un rettangolo largo quanto lo schermo. Scegli l\'altezza, bassa, media o alta, oppure impostala tu trascinando i bordi.</item>
     </string-array>
     <string-array name="whats_new_0_8_0">
         <item>Modalità assistita: conto alla rovescia a voce, «3, 2, 1, Pronti, Lancio!», e contorno rosso se una trottola parte troppo presto o troppo tardi.</item>

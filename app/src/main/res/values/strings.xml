@@ -85,7 +85,18 @@
     </string-array>
     <string name="assisted_off">Assisted mode: off</string>
     <string name="assisted_on">Assisted mode: on</string>
-    <string name="assisted_hint">Point the oval at the stadium and keep hands outside it</string>
+    <string name="assisted_hint">Point the rectangle at the stadium and keep hands outside it</string>
+    <string name="area_title">Height of the watched area</string>
+    <string name="area_chip">Area: %1$s</string>
+    <string-array name="area_options">
+        <item>Low</item>
+        <item>Medium</item>
+        <item>High</item>
+        <item>Custom…</item>
+    </string-array>
+    <string name="area_edit_hint">Drag the top and bottom edges, then confirm</string>
+    <string name="area_confirm">Confirm</string>
+    <string name="area_cancel">Cancel</string>
     <string name="assisted_preparing">Preparing the voice…</string>
     <string name="launch_early">Early launch!</string>
     <string name="launch_late">Late launch!</string>
@@ -95,6 +106,9 @@
         <item>1</item>
         <item>Ready</item>
         <item>Launch!</item>
+    </string-array>
+    <string-array name="whats_new_0_9_0">
+        <item>Assisted mode: the watched area is now a rectangle as wide as the screen. Choose its height, low, medium or high, or set your own by dragging its edges.</item>
     </string-array>
     <string-array name="whats_new_0_8_0">
         <item>Assisted mode: a spoken countdown, “3, 2, 1, Ready, Launch!”, and a red frame if a top starts too early or too late.</item>

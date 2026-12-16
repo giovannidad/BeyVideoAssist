@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.9.0] — 2026-12-16
+
+### Changed · Modificato
+- Assisted mode watches a rectangle (98% of the screen width) instead of an oval. Three heights to choose from, plus a
+  custom one set by dragging the top and bottom edges; the choice is remembered.
+  · *La modalità assistita controlla un rettangolo (98% della larghezza dello schermo) invece di un ovale. Tre altezze tra
+  cui scegliere, più una personalizzata che si imposta trascinando il bordo in alto e quello in basso; la scelta viene ricordata.*
+
 ## [0.8.0] — 2026-12-16
 
 ### Added · Aggiunto

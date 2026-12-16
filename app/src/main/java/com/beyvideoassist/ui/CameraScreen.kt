@@ -53,6 +53,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.beyvideoassist.assist.Countdown
 import com.beyvideoassist.assist.CountdownAudio
+import com.beyvideoassist.assist.AreaChoice
+import com.beyvideoassist.assist.LaunchArea
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -123,6 +125,16 @@ private fun CameraContent(
     var countdown by remember { mutableStateOf<Countdown?>(null) }
     var preview by remember { mutableStateOf<SurfaceView?>(null) }
     val words = stringArrayResource(R.array.countdown_words).toList()
+    var areaChoice by remember { mutableStateOf(RecordingSettings.areaChoice(context)) }
+    var customArea by remember { mutableStateOf(RecordingSettings.customArea(context)) }
+    // Not null while the user is setting the custom area; nothing is kept until they confirm.
+    var editing by remember { mutableStateOf<LaunchArea?>(null) }
+    val area = when (areaChoice) {
+        AreaChoice.LOW -> LaunchArea.LOW
+        AreaChoice.MEDIUM -> LaunchArea.MEDIUM
+        AreaChoice.HIGH -> LaunchArea.HIGH
+        AreaChoice.CUSTOM -> customArea
+    }
     // The voice is prepared as soon as the mode is on, so recording starts without waiting.
     LaunchedEffect(assisted) {
         if (assisted && countdown == null) countdown = CountdownAudio.create(context, words)
@@ -230,7 +242,7 @@ private fun CameraContent(
         val r = recorder ?: return
         // Record only when everything is in order.
         if (!ready || !resumed || recording || finishing || surface?.isValid != true) return
-        if (assisted && countdown == null) return
+        if (editing != null || (assisted && countdown == null)) return
         if (!checkResources()) return
         startedAt = SystemClock.elapsedRealtime()
         elapsedMs = 0
@@ -240,6 +252,7 @@ private fun CameraContent(
 
     // Back while recording stops it; while the file is being written it does nothing.
     BackHandler(enabled = recording || finishing) { stop() }
+    BackHandler(enabled = editing != null) { editing = null }
 
     if (showShortage) {
         shortage?.let {
@@ -286,11 +299,42 @@ private fun CameraContent(
         if (assisted) {
             val active = countdown
             if (recording && !finishing && active != null) {
-                AssistedRecording(active, preview, words)
+                AssistedRecording(active, preview, words, area)
             }
-            if (!finishing) {
-                ArenaGuide(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
+            val edited = editing
+            if (edited != null) {
+                AreaEditor(edited, { editing = it }, Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
+            } else if (!finishing) {
+                ArenaGuide(area, Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
             }
+        }
+
+        val edited = editing
+        if (edited != null) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.area_edit_hint),
+                    color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 32.dp)
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    EditorButton(stringResource(R.string.area_cancel), Color.Black.copy(alpha = 0.65f)) { editing = null }
+                    EditorButton(stringResource(R.string.area_confirm), Color(0xFF2E7D32)) {
+                        customArea = edited
+                        areaChoice = AreaChoice.CUSTOM
+                        RecordingSettings.setCustomArea(context, edited)
+                        RecordingSettings.setAreaChoice(context, AreaChoice.CUSTOM)
+                        editing = null
+                    }
+                }
+            }
+            return@Box
         }
 
         // Top: capture mode, or timer while recording.
@@ -355,6 +399,27 @@ private fun CameraContent(
                         .clickable { assisted = !assisted; RecordingSettings.setAssisted(context, assisted) }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 )
+                if (assisted) {
+                    val names = stringArrayResource(R.array.area_options)
+                    OptionChip(
+                        label = stringResource(R.string.area_chip, names[areaChoice.ordinal]),
+                        title = stringResource(R.string.area_title),
+                        options = AreaChoice.entries.map { it.ordinal },
+                        selected = areaChoice.ordinal,
+                        text = { names[it] },
+                        // "Custom" always opens the editor, also to change an area already set.
+                        reselect = AreaChoice.CUSTOM.ordinal,
+                        onSelect = {
+                            val choice = AreaChoice.entries[it]
+                            if (choice == AreaChoice.CUSTOM) {
+                                editing = customArea
+                            } else {
+                                areaChoice = choice
+                                RecordingSettings.setAreaChoice(context, choice)
+                            }
+                        },
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OptionChip(
                         label = stringResource(R.string.fps_value, config.fps),
@@ -418,6 +483,15 @@ internal fun formatTime(ms: Long): String {
 }
 
 @Composable
+private fun EditorButton(label: String, color: Color, onClick: () -> Unit) {
+    Text(
+        label, color = Color.White, fontSize = 16.sp,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(color)
+            .clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 12.dp),
+    )
+}
+
+@Composable
 private fun durationLabel(seconds: Int): String =
     if (seconds < 120) "$seconds s" else "${seconds / 60} min"
 
@@ -428,6 +502,7 @@ private fun OptionChip(
     options: List<Int>,
     selected: Int,
     text: @Composable (Int) -> String,
+    reselect: Int? = null,
     onSelect: (Int) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -447,7 +522,7 @@ private fun OptionChip(
                 DropdownMenuItem(
                     text = { Text(text(option)) },
                     leadingIcon = { RadioButton(selected = option == selected, onClick = null) },
-                    onClick = { open = false; if (option != selected) onSelect(option) },
+                    onClick = { open = false; if (option != selected || option == reselect) onSelect(option) },
                 )
             }
         }

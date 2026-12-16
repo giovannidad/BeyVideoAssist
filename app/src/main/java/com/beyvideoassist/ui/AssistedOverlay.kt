@@ -9,6 +9,7 @@ import android.view.SurfaceView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,15 +21,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -37,11 +42,13 @@ import androidx.compose.ui.unit.sp
 import com.beyvideoassist.R
 import com.beyvideoassist.assist.Countdown
 import com.beyvideoassist.assist.CountdownAudio
+import com.beyvideoassist.assist.LaunchArea
 import com.beyvideoassist.assist.LaunchDetector
 import com.beyvideoassist.assist.Verdict
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.math.abs
 
 private const val SNAPSHOT_SIZE = 96
 /** Average time between something moving and it reaching the preview. */
@@ -51,18 +58,71 @@ private const val FLIGHT_MS = 120L
 /** The camera adjusts exposure when recording starts: do not look for motion yet. */
 private const val SETTLE_MS = 500L
 
-/** The oval the user points at the stadium. Fills the same box as the camera preview. */
+/** The rectangle the user points at the stadium. Fills the same box as the camera preview. */
 @Composable
-fun ArenaGuide(modifier: Modifier) {
-    Canvas(modifier) {
-        val w = size.width * LaunchDetector.RADIUS * 2
-        val h = size.height * LaunchDetector.RADIUS * 2
-        drawOval(
-            color = Color.White.copy(alpha = 0.75f),
-            topLeft = Offset((size.width - w) / 2, (size.height - h) / 2),
-            size = Size(w, h),
-            style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 14f))),
+fun ArenaGuide(area: LaunchArea, modifier: Modifier) {
+    Canvas(modifier) { drawArea(area) }
+}
+
+private fun DrawScope.drawArea(area: LaunchArea) {
+    drawRect(
+        color = Color.White.copy(alpha = 0.75f),
+        topLeft = Offset(size.width * (1 - LaunchArea.WIDTH) / 2, size.height * area.top),
+        size = Size(size.width * LaunchArea.WIDTH, size.height * area.height),
+        style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 14f))),
+    )
+}
+
+/**
+ * Lets the user set the custom area by dragging its top and bottom edges. Fills the same box as
+ * the camera preview. A drag moves the edge closest to where it started.
+ */
+@Composable
+fun AreaEditor(area: LaunchArea, onChange: (LaunchArea) -> Unit, modifier: Modifier) {
+    val current by rememberUpdatedState(area)
+    Canvas(
+        modifier.pointerInput(Unit) {
+            var top = true
+            var y = 0f
+            detectVerticalDragGestures(
+                onDragStart = {
+                    val at = it.y / size.height
+                    top = abs(at - current.top) < abs(at - current.bottom)
+                    y = if (top) current.top else current.bottom
+                },
+                onVerticalDrag = { change, amount ->
+                    change.consume()
+                    y += amount / size.height
+                    onChange(if (top) current.withTop(y) else current.withBottom(y))
+                },
+            )
+        },
+    ) {
+        val left = size.width * (1 - LaunchArea.WIDTH) / 2
+        val width = size.width * LaunchArea.WIDTH
+        drawRect(
+            Color.White.copy(alpha = 0.12f),
+            topLeft = Offset(left, size.height * area.top), size = Size(width, size.height * area.height),
         )
+        drawArea(area)
+        val grip = Size(72.dp.toPx(), 10.dp.toPx())
+        for (edge in listOf(area.top, area.bottom)) {
+            val edgeY = size.height * edge
+            val halo = Color.Black.copy(alpha = 0.45f)
+            val rim = 2.dp.toPx()
+            drawLine(halo, Offset(left, edgeY), Offset(left + width, edgeY), 3.dp.toPx() + 2 * rim)
+            drawRoundRect(
+                halo,
+                topLeft = Offset((size.width - grip.width) / 2 - rim, edgeY - grip.height / 2 - rim),
+                size = Size(grip.width + 2 * rim, grip.height + 2 * rim), cornerRadius = CornerRadius(grip.height / 2 + rim),
+            )
+            drawLine(Color.White, Offset(left, edgeY), Offset(left + width, edgeY), 3.dp.toPx())
+            drawRoundRect(
+                Color.White,
+                topLeft = Offset((size.width - grip.width) / 2, edgeY - grip.height / 2),
+                size = grip, cornerRadius = CornerRadius(grip.height / 2),
+            )
+        }
     }
 }
 
@@ -71,12 +131,12 @@ fun ArenaGuide(modifier: Modifier) {
  * preview for the launch and frames the screen in red if it came too early or too late.
  */
 @Composable
-fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>) {
+fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>, area: LaunchArea) {
     var elapsed by remember { mutableLongStateOf(0L) }
     var verdict by remember { mutableStateOf<Verdict?>(null) }
 
     LaunchedEffect(countdown) {
-        val detector = LaunchDetector(SNAPSHOT_SIZE)
+        val detector = LaunchDetector(SNAPSHOT_SIZE, area)
         val bitmap = Bitmap.createBitmap(SNAPSHOT_SIZE, SNAPSHOT_SIZE, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(SNAPSHOT_SIZE * SNAPSHOT_SIZE)
         countdown.play()

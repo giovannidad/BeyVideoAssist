@@ -1,6 +1,8 @@
 package com.beyvideoassist
 
 import android.content.Context
+import com.beyvideoassist.assist.AreaChoice
+import com.beyvideoassist.assist.LaunchArea
 
 /** The frame rate and maximum length chosen by the user, remembered between launches. */
 object RecordingSettings {
@@ -16,6 +18,17 @@ object RecordingSettings {
 
     fun assisted(context: Context): Boolean = prefs(context).getBoolean("assisted", false)
     fun setAssisted(context: Context, on: Boolean) = prefs(context).edit().putBoolean("assisted", on).apply()
+
+    /** Height of the rectangle watched in assisted mode. */
+    fun areaChoice(context: Context): AreaChoice =
+        AreaChoice.entries.firstOrNull { it.name == prefs(context).getString("area", null) } ?: AreaChoice.HIGH
+    fun setAreaChoice(context: Context, choice: AreaChoice) = prefs(context).edit().putString("area", choice.name).apply()
+
+    fun customArea(context: Context): LaunchArea = prefs(context).let {
+        LaunchArea.restore(it.getFloat("area_top", LaunchArea.MEDIUM.top), it.getFloat("area_bottom", LaunchArea.MEDIUM.bottom))
+    }
+    fun setCustomArea(context: Context, area: LaunchArea) =
+        prefs(context).edit().putFloat("area_top", area.top).putFloat("area_bottom", area.bottom).apply()
 
     fun maxSeconds(context: Context): Int =
         prefs(context).getInt("seconds", DEFAULT_SECONDS).takeIf { it in DURATIONS } ?: DEFAULT_SECONDS

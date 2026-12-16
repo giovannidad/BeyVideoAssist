@@ -23,9 +23,48 @@ class LaunchDetectorTest {
         assertEquals(66L, d.add(top(56, 48), 99))
     }
 
-    @Test fun movementOutsideTheOvalIsIgnored() {
+    @Test fun movementOutsideTheAreaIsIgnored() {
         val d = LaunchDetector(n)
         repeat(20) { assertNull(d.add(if (it % 2 == 0) top(8, 8) else still(), it * 33L)) }
+    }
+
+    @Test fun aLowAreaIgnoresWhatIsAboveAndBelowIt() {
+        for (y in listOf(22, 74)) {
+            val d = LaunchDetector(n, LaunchArea.LOW)
+            repeat(20) { assertNull(d.add(if (it % 2 == 0) top(48, y) else still(), it * 33L)) }
+        }
+    }
+
+    @Test fun theAreaIsAlmostAsWideAsTheFrame() {
+        val d = LaunchDetector(n, LaunchArea.LOW)
+        d.add(still(), 0)
+        d.add(top(9, 48), 33)
+        assertEquals(33L, d.add(top(86, 48), 66))
+    }
+
+    @Test fun aTopIsSeenWithEveryHeight() {
+        for (area in listOf(LaunchArea.LOW, LaunchArea.MEDIUM, LaunchArea.HIGH)) {
+            val d = LaunchDetector(n, area)
+            d.add(still(), 0)
+            d.add(top(40, 48, 4), 33)
+            assertEquals(33L, d.add(top(56, 48, 4), 66))
+        }
+    }
+
+    @Test fun edgesRespectTheLimits() {
+        val a = LaunchArea.MEDIUM
+        assertEquals(LaunchArea.MIN_HEIGHT, a.withTop(1f).height, 1e-5f)
+        assertEquals(LaunchArea.MIN_HEIGHT, a.withBottom(0f).height, 1e-5f)
+        assertEquals(LaunchArea.MAX_HEIGHT, a.withTop(0f).withBottom(1f).height, 1e-5f)
+        assertEquals(LaunchArea.MAX_HEIGHT, a.withBottom(1f).withTop(0f).height, 1e-5f)
+    }
+
+    @Test fun storedValuesAreSanitised() {
+        assertEquals(LaunchArea(0.2f, 0.5f), LaunchArea.restore(0.2f, 0.5f))
+        assertEquals(LaunchArea.MEDIUM, LaunchArea.restore(Float.NaN, 0.5f))
+        val wild = LaunchArea.restore(-3f, 9f)
+        assertEquals(LaunchArea.MIN_TOP, wild.top, 1e-5f)
+        assertEquals(LaunchArea.MAX_HEIGHT, wild.height, 1e-5f)
     }
 
     @Test fun aSingleGlitchIsIgnored() {
