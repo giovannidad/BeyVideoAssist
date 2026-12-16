@@ -5,6 +5,16 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [1.0.0] — 2026-12-16
+
+### Added · Aggiunto
+- Movement bookmarks on the timeline of assisted recordings, colored by the outcome of the launch. Tap one to jump to it.
+  · *Segnalibri del movimento sulla barra dei video in modalità assistita, colorati in base all'esito del lancio. Si toccano per andare a quel punto.*
+- Choice of the audio for playback and sharing of assisted videos: countdown only (default), ambient only, or both.
+  Save keeps the original file.
+  · *Scelta dell'audio per riproduzione e condivisione dei video assistiti: solo conto alla rovescia (predefinito), solo ambiente
+  o entrambi. Salva mantiene il file originale.*
+
 ## [0.10.0] — 2026-12-16
 
 ### Added · Aggiunto

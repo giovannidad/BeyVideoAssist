@@ -276,6 +276,13 @@ class VideoRecorder(
         }
     }
 
+    /** When the file's first frame was captured, on the SystemClock.elapsedRealtime clock. */
+    fun videoStartedAt(): Long? {
+        val us = muxer?.firstFrameUs ?: return null
+        if (us < 0) return null
+        return us / 1000 + SystemClock.elapsedRealtime() - clockNs() / 1_000_000
+    }
+
     /** Reports ready only once the first frame has gone through camera and encoder. */
     private fun drainVideo(enc: MediaCodec, listener: Listener) {
         var ready = false

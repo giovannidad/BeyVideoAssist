@@ -2,6 +2,7 @@ package com.beyvideoassist
 
 import android.content.Context
 import com.beyvideoassist.assist.AreaChoice
+import com.beyvideoassist.assist.AudioChoice
 import com.beyvideoassist.assist.LaunchArea
 import com.beyvideoassist.assist.Sensitivity
 import com.beyvideoassist.assist.ToleranceChoice
@@ -39,6 +40,10 @@ object RecordingSettings {
     fun customSensitivity(context: Context): Int =
         prefs(context).getInt("sensitivity", Sensitivity.DEFAULT).coerceIn(Sensitivity.MIN, Sensitivity.MAX)
     fun setCustomSensitivity(context: Context, value: Int) = prefs(context).edit().putInt("sensitivity", value).apply()
+
+    fun audioChoice(context: Context): AudioChoice =
+        AudioChoice.entries.firstOrNull { it.name == prefs(context).getString("audio", null) } ?: AudioChoice.COUNTDOWN
+    fun setAudioChoice(context: Context, choice: AudioChoice) = prefs(context).edit().putString("audio", choice.name).apply()
 
     fun maxSeconds(context: Context): Int =
         prefs(context).getInt("seconds", DEFAULT_SECONDS).takeIf { it in DURATIONS } ?: DEFAULT_SECONDS

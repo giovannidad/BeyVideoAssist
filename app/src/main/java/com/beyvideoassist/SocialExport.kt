@@ -12,6 +12,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -32,9 +33,11 @@ import java.io.File
 @OptIn(UnstableApi::class)
 object SocialExport {
 
-    suspend fun export(context: Context, source: File, fps: Int, onProgress: (Int) -> Unit): File =
+    /** [soundtrack] replaces the video's own audio; null keeps it. */
+    suspend fun export(context: Context, source: File, fps: Int, soundtrack: File?, onProgress: (Int) -> Unit): File =
         withContext(Dispatchers.Main) {
-            val target = File(source.parentFile, "${source.nameWithoutExtension}_social.mp4")
+            val suffix = soundtrack?.let { "_" + it.nameWithoutExtension.substringAfterLast('_') } ?: ""
+            val target = File(source.parentFile, "${source.nameWithoutExtension}_social$suffix.mp4")
             if (target.length() > 0) return@withContext target // already made for this video
             val part = File(source.parentFile, "${target.name}.part")
             part.delete()
@@ -47,7 +50,18 @@ object SocialExport {
             }
             val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source)))
                 .setEffects(Effects(emptyList(), effects))
+                .setRemoveAudio(soundtrack != null)
                 .build()
+            val sequences = buildList {
+                if (soundtrack == null) {
+                    add(EditedMediaItemSequence.withAudioAndVideoFrom(listOf(item)))
+                } else {
+                    add(EditedMediaItemSequence.withVideoFrom(listOf(item)))
+                    val audio = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(soundtrack))).build()
+                    add(EditedMediaItemSequence.withAudioFrom(listOf(audio)))
+                }
+            }
+            val composition = Composition.Builder(sequences).build()
 
             val done = CompletableDeferred<Unit>()
             val transformer = Transformer.Builder(context)
@@ -69,7 +83,7 @@ object SocialExport {
                 })
                 .build()
             try {
-                transformer.start(item, part.absolutePath)
+                transformer.start(composition, part.absolutePath)
                 val holder = ProgressHolder()
                 while (withTimeoutOrNull(200) { done.await() } == null) {
                     if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) onProgress(holder.progress)

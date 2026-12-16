@@ -54,6 +54,8 @@ import androidx.compose.ui.text.style.TextAlign
 import com.beyvideoassist.assist.Countdown
 import com.beyvideoassist.assist.CountdownAudio
 import com.beyvideoassist.assist.AreaChoice
+import com.beyvideoassist.assist.AssistLog
+import com.beyvideoassist.assist.AudioChoice
 import com.beyvideoassist.assist.LaunchArea
 import com.beyvideoassist.assist.Sensitivity
 import com.beyvideoassist.assist.ToleranceChoice
@@ -125,6 +127,9 @@ private fun CameraContent(
     val maxDurationMs = maxSeconds * 1000L
     var assisted by remember { mutableStateOf(RecordingSettings.assisted(context)) }
     var countdown by remember { mutableStateOf<Countdown?>(null) }
+    val assistLog = remember { AssistLog() }
+    var audioChoice by remember { mutableStateOf(RecordingSettings.audioChoice(context)) }
+    val audioNames = stringArrayResource(R.array.audio_options).toList()
     var preview by remember { mutableStateOf<SurfaceView?>(null) }
     val words = stringArrayResource(R.array.countdown_words).toList()
     var areaChoice by remember { mutableStateOf(RecordingSettings.areaChoice(context)) }
@@ -249,6 +254,9 @@ private fun CameraContent(
             finishing = false
             recording = false
             if (ok) {
+                val active = countdown
+                val videoStart = r.videoStartedAt()
+                if (assisted && active != null && videoStart != null) assistLog.save(f, videoStart, active)
                 onRecorded(f, config.fps)
             } else {
                 Toast.makeText(context, recordFailedMsg, Toast.LENGTH_LONG).show()
@@ -301,6 +309,7 @@ private fun CameraContent(
         if (editing != null || (assisted && countdown == null)) return
         if (!checkResources()) return
         startedAt = SystemClock.elapsedRealtime()
+        assistLog.reset()
         elapsedMs = 0
         recording = true
         r.startRecording(listener)
@@ -355,7 +364,7 @@ private fun CameraContent(
         if (assisted) {
             val active = countdown
             if (recording && !finishing && active != null) {
-                AssistedRecording(active, preview, words, area, sensitivity)
+                AssistedRecording(active, preview, words, area, sensitivity, assistLog)
             }
             if (editing == null && !finishing) {
                 ArenaGuide(area, Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
@@ -446,6 +455,16 @@ private fun CameraContent(
                             selected = toleranceChoice.ordinal,
                             reselect = ToleranceChoice.CUSTOM.ordinal,
                             onSelect = { selectTolerance(it) },
+                        ),
+                        MenuSetting(
+                            title = stringResource(R.string.audio_title),
+                            value = audioNames[audioChoice.ordinal],
+                            options = audioNames,
+                            selected = audioChoice.ordinal,
+                            onSelect = {
+                                audioChoice = AudioChoice.entries[it]
+                                RecordingSettings.setAudioChoice(context, audioChoice)
+                            },
                         ),
                         MenuSetting(
                             title = stringResource(R.string.fps_title),

@@ -32,6 +32,10 @@ class LaunchDetector(
 ) {
     private var previous: IntArray? = null
     private var candidateMs = -1L
+    private var lastMotionMs: Long? = null
+
+    /** Start time of every movement, the launch first. Movements closer than [QUIET_MS] are one. */
+    val events = mutableListOf<Long>()
 
     /** Time of the first snapshot with motion, or null while nothing has started. */
     var onsetMs: Long? = null
@@ -49,12 +53,19 @@ class LaunchDetector(
         require(luma.size == size * size)
         val before = previous
         previous = luma.copyOf()
-        if (before == null || onsetMs != null) return onsetMs
+        if (before == null) return onsetMs
         var changed = 0
         for (i in luma.indices) if (mask[i] && abs(luma[i] - before[i]) > pixelDelta) changed++
         val fraction = changed.toFloat() / watched
         if (changed >= minChanged && fraction <= MAX_FRACTION) {
-            if (candidateMs < 0) candidateMs = timeMs else onsetMs = candidateMs
+            if (candidateMs < 0) {
+                candidateMs = timeMs
+            } else {
+                val last = lastMotionMs
+                if (last == null || candidateMs - last >= QUIET_MS) events.add(candidateMs)
+                if (onsetMs == null) onsetMs = candidateMs
+                lastMotionMs = timeMs
+            }
         } else {
             candidateMs = -1L
         }
@@ -63,5 +74,7 @@ class LaunchDetector(
 
     companion object {
         const val MAX_FRACTION = 0.65f
+        /** How long nothing must move before new movement is a new event. */
+        const val QUIET_MS = 800L
     }
 }

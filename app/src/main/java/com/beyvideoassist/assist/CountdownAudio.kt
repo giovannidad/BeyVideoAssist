@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import com.beyvideoassist.player.Pcm
+import com.beyvideoassist.player.writeWav
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -28,6 +30,8 @@ import kotlin.math.sin
  */
 class Countdown(private val pcm: ShortArray, private val sampleRate: Int, val window: LaunchWindow) {
     private var track: AudioTrack? = null
+
+    fun writeWav(file: File) = writeWav(file, Pcm(pcm, sampleRate))
 
     fun play() {
         stop()

@@ -86,6 +86,16 @@
     <string name="assisted_off">Assisted mode: off</string>
     <string name="assisted_on">Assisted mode: on</string>
     <string name="assisted_hint">Point the rectangle at the stadium and keep hands outside it</string>
+    <string name="audio_title">Audio of assisted videos</string>
+    <string-array name="audio_options">
+        <item>Countdown only</item>
+        <item>Ambient only</item>
+        <item>Countdown + ambient</item>
+    </string-array>
+    <string name="audio_preparing">Preparing the audio…</string>
+    <string name="audio_failed">The chosen audio could not be prepared: you are hearing the original audio.</string>
+    <string name="share_audio_failed">The video could not be prepared with the chosen audio, so it was not shared. To share it as recorded, choose “Ambient only”.</string>
+    <string name="bookmarks">Movement bookmarks</string>
     <string name="assisted_title">Assisted mode</string>
     <string name="yes">On</string>
     <string name="no">Off</string>
@@ -124,6 +134,10 @@
         <item>1</item>
         <item>Ready</item>
         <item>Launch!</item>
+    </string-array>
+    <string-array name="whats_new_1_0_0">
+        <item>Bookmarks: in assisted videos every movement is marked above the timeline. Tap a bookmark to jump to it.</item>
+        <item>Choose what you hear and share: the countdown only (default), the ambient audio only, or both.</item>
     </string-array>
     <string-array name="whats_new_0_10_0">
         <item>Motion tolerance for assisted mode: high, medium or low, or set your own sensitivity from 1 to 100.</item>

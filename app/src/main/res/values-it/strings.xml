@@ -85,6 +85,16 @@
     <string name="assisted_off">Modalità assistita: no</string>
     <string name="assisted_on">Modalità assistita: sì</string>
     <string name="assisted_hint">Punta il rettangolo sull\'arena e tieni le mani fuori</string>
+    <string name="audio_title">Audio dei video assistiti</string>
+    <string-array name="audio_options">
+        <item>Solo conto alla rovescia</item>
+        <item>Solo ambiente</item>
+        <item>Conto + ambiente</item>
+    </string-array>
+    <string name="audio_preparing">Preparo l\'audio…</string>
+    <string name="audio_failed">Non è stato possibile preparare l\'audio scelto: stai sentendo l\'audio originale.</string>
+    <string name="share_audio_failed">Non è stato possibile preparare il video con l\'audio scelto, quindi non è stato condiviso. Per condividerlo così com\'è stato registrato scegli «Solo ambiente».</string>
+    <string name="bookmarks">Segnalibri del movimento</string>
     <string name="assisted_title">Modalità assistita</string>
     <string name="yes">Sì</string>
     <string name="no">No</string>
@@ -123,6 +133,10 @@
         <item>1</item>
         <item>Pronti</item>
         <item>Lancio!</item>
+    </string-array>
+    <string-array name="whats_new_1_0_0">
+        <item>Segnalibri: nei video in modalità assistita ogni movimento è segnato sopra la barra. Tocca un segnalibro per andare a quel punto.</item>
+        <item>Scegli cosa sentire e condividere: solo il conto alla rovescia (predefinito), solo l\'audio ambientale oppure entrambi.</item>
     </string-array>
     <string-array name="whats_new_0_10_0">
         <item>Tolleranza al movimento per la modalità assistita: alta, media o bassa, oppure imposta tu la sensibilità da 1 a 100.</item>

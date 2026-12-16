@@ -42,7 +42,7 @@ se non lo vuoi tu**.
 - 🚀 **Schermata iniziale** che all'avvio controlla se c'è una nuova versione e, se vuoi, la scarica e la installa.
 - 🧹 **Controllo delle risorse**: se spazio o RAM non bastano, l'app dice all'incirca quanto liberare prima di registrare.
 - 🆕 **Novità**: dopo un aggiornamento, un breve elenco di cosa è cambiato.
-- 🏁 **Modalità assistita**: conto alla rovescia a voce «3, 2, 1, Pronti, Lancio!» e contorno rosso se una trottola parte troppo presto o troppo tardi. L'area controllata è un rettangolo con tre altezze pronte o una personalizzata, e la tolleranza al movimento è regolabile.
+- 🏁 **Modalità assistita**: conto alla rovescia a voce «3, 2, 1, Pronti, Lancio!» e contorno rosso se una trottola parte troppo presto o troppo tardi. L'area controllata è un rettangolo con tre altezze pronte o una personalizzata, e la tolleranza al movimento è regolabile. I movimenti sono segnati sulla barra del video, e scegli se sentire e condividere il conto alla rovescia, l'audio ambientale o entrambi.
 - 🚫 Niente pubblicità, niente tracciamento. Internet serve solo per il controllo aggiornamenti ([dettagli](PRIVACY.md)).
 
 ## Scaricare e installare

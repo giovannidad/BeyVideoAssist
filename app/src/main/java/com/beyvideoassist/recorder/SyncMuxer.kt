@@ -32,6 +32,10 @@ class SyncMuxer(file: File, orientationHint: Int, private var hasAudio: Boolean)
     var videoSamples = 0
         private set
 
+    /** Encoder timestamp of the file's first frame, or -1 before it arrived. */
+    val firstFrameUs: Long
+        @Synchronized get() = baseUs
+
     init {
         muxer.setOrientationHint(orientationHint)
     }

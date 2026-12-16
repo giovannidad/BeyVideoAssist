@@ -1,6 +1,32 @@
 package com.beyvideoassist.ui
 
+import android.content.Context
 import android.content.pm.PackageManager
+import androidx.annotation.OptIn
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.FilteringMediaSource
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import com.beyvideoassist.RecordingSettings
+import com.beyvideoassist.assist.AudioChoice
+import com.beyvideoassist.assist.Bookmark
+import com.beyvideoassist.assist.BookmarkKind
+import com.beyvideoassist.assist.RecordingInfo
+import com.beyvideoassist.player.AudioRender
+import kotlin.math.abs
 import android.net.Uri
 import android.util.Log
 import android.view.TextureView
@@ -87,22 +113,50 @@ import kotlin.math.roundToLong
 
 private val SPEEDS = listOf(0.1f, 0.25f, 0.5f, 1f, 2f, 4f, 8f)
 
+@OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    // Only videos recorded in assisted mode have bookmarks and a choice of audio.
+    val info = remember(file) { RecordingInfo.load(file) }
+    var audioChoice by remember { mutableStateOf(RecordingSettings.audioChoice(context)) }
+    val audioNames = stringArrayResource(R.array.audio_options).toList()
+    var audioReady by remember(file) { mutableStateOf(info == null) }
+
     val player = remember(file) {
         ExoPlayer.Builder(context)
             .setSeekParameters(SeekParameters.EXACT) // frame-accurate
             .build().apply {
-                setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+                if (info == null) setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
                 repeatMode = Player.REPEAT_MODE_ONE
                 playWhenReady = false
                 prepare()
             }
     }
     val seeker = remember(player) { FrameSeeker(player, scope) }
+    val audioFailedMsg = stringResource(R.string.audio_failed)
+    if (info != null) {
+        LaunchedEffect(player, audioChoice) {
+            player.pause()
+            audioReady = false
+            val soundtrack = try {
+                AudioRender.soundtrack(file, info, audioChoice)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("PlayerScreen", "soundtrack failed", e)
+                Toast.makeText(context, audioFailedMsg, Toast.LENGTH_LONG).show()
+                null
+            }
+            val position = player.currentPosition
+            seeker.reset()
+            player.setMediaSource(mediaSource(context, file, soundtrack), position)
+            player.prepare()
+            audioReady = true
+        }
+    }
 
     var isPlaying by remember { mutableStateOf(false) }
     var speed by remember { mutableFloatStateOf(1f) }
@@ -158,6 +212,7 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
         seeker.seekTo((target * frameMs).toLong())
     }
     fun play(newSpeed: Float = speed) {
+        if (!audioReady) return
         speed = newSpeed
         // Pitch follows speed: slowed-down audio sounds deeper, like a slowed tape.
         player.playbackParameters = PlaybackParameters(newSpeed, newSpeed)
@@ -196,18 +251,25 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
     var shareJob by remember { mutableStateOf<Job?>(null) }
     var shareProgress by remember { mutableIntStateOf(0) }
     val shareFallbackMsg = stringResource(R.string.share_original)
+    val shareAudioFailedMsg = stringResource(R.string.share_audio_failed)
     fun share() {
-        if (shareJob != null) return
+        if (shareJob != null || !audioReady) return
         player.pause()
         shareProgress = 0
         shareJob = scope.launch {
             try {
                 val out = try {
-                    SocialExport.export(context, file, fps) { shareProgress = it }
+                    val soundtrack = info?.let { AudioRender.soundtrack(file, it, audioChoice) }
+                    SocialExport.export(context, file, fps, soundtrack) { shareProgress = it }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e("PlayerScreen", "social export failed", e)
+                    // The original file has the microphone's audio: never send it in place of another choice.
+                    if (info != null && audioChoice != AudioChoice.AMBIENT) {
+                        Toast.makeText(context, shareAudioFailedMsg, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
                     Toast.makeText(context, shareFallbackMsg, Toast.LENGTH_LONG).show()
                     file
                 }
@@ -248,6 +310,11 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
         }
     }
 
+    fun selectAudio(index: Int) {
+        audioChoice = AudioChoice.entries[index]
+        RecordingSettings.setAudioChoice(context, audioChoice)
+    }
+
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         // ---------------- top bar
         Row(
@@ -269,17 +336,40 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
             IconButton(onClick = { share() }) {
                 Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share))
             }
-            OverflowMenu(onAbout = onAbout, onOpen = { player.pause() })
+            OverflowMenu(
+                onAbout = onAbout,
+                onOpen = { player.pause() },
+                settings = if (info == null) emptyList() else listOf(
+                    MenuSetting(
+                        title = stringResource(R.string.audio_title),
+                        value = audioNames[audioChoice.ordinal],
+                        options = audioNames,
+                        selected = audioChoice.ordinal,
+                        onSelect = { selectAudio(it) },
+                    ),
+                ),
+            )
         }
 
         // ---------------- video with pinch zoom
-        ZoomableVideo(
-            player = player,
-            aspect = aspect,
-            onTexture = { textureView[0] = it },
-            onTap = { togglePlay() },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            ZoomableVideo(
+                player = player,
+                aspect = aspect,
+                onTexture = { textureView[0] = it },
+                onTap = { togglePlay() },
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (info != null) {
+                AudioChip(
+                    names = audioNames,
+                    selected = audioChoice.ordinal,
+                    label = if (audioReady) audioNames[audioChoice.ordinal] else stringResource(R.string.audio_preparing),
+                    onSelect = { selectAudio(it) },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                )
+            }
+        }
         if (failed) {
             Text(
                 stringResource(R.string.video_error), color = MaterialTheme.colorScheme.error,
@@ -298,6 +388,12 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
             )
             Spacer(Modifier.weight(1f))
             Text(formatTime(durationMs), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+        }
+        if (info != null && info.bookmarks.isNotEmpty()) {
+            BookmarkBar(info.bookmarks, durationMs, positionMs) {
+                player.pause()
+                seeker.seekTo(it.timeMs.coerceAtMost(durationMs))
+            }
         }
         Slider(
             value = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
@@ -364,6 +460,80 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
             }
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** The video as it is, or its picture with [soundtrack] as the only audio. */
+@OptIn(UnstableApi::class)
+private fun mediaSource(context: Context, video: File, soundtrack: File?): MediaSource {
+    val factory = DefaultMediaSourceFactory(context)
+    val original = factory.createMediaSource(MediaItem.fromUri(Uri.fromFile(video)))
+    if (soundtrack == null) return original
+    return MergingMediaSource(
+        true, true,
+        FilteringMediaSource(original, C.TRACK_TYPE_VIDEO),
+        factory.createMediaSource(MediaItem.fromUri(Uri.fromFile(soundtrack))),
+    )
+}
+
+@Composable
+private fun AudioChip(names: List<String>, selected: Int, label: String, onSelect: (Int) -> Unit, modifier: Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Text(
+            "$label  ▾", color = Color.White, fontSize = 13.sp,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f))
+                .clickable { open = true }.padding(horizontal = 14.dp, vertical = 9.dp),
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            names.forEachIndexed { i, name ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    leadingIcon = { RadioButton(selected = i == selected, onClick = null) },
+                    onClick = { open = false; if (i != selected) onSelect(i) },
+                )
+            }
+        }
+    }
+}
+
+/** Pins above the slider, one per movement. A tap goes to the closest one. */
+@Composable
+private fun BookmarkBar(bookmarks: List<Bookmark>, durationMs: Long, positionMs: Long, onClick: (Bookmark) -> Unit) {
+    val description = stringResource(R.string.bookmarks)
+    val current by rememberUpdatedState(onClick)
+    // Same horizontal extent as the slider's track: its padding plus half the thumb.
+    val inset = 14.dp
+    Canvas(
+        Modifier.fillMaxWidth().height(30.dp).semantics { contentDescription = description }
+            .pointerInput(bookmarks, durationMs) {
+                detectTapGestures { tap ->
+                    if (durationMs <= 0) return@detectTapGestures
+                    val left = inset.toPx()
+                    val width = size.width - 2 * left
+                    fun x(b: Bookmark) = left + width * b.timeMs.coerceAtMost(durationMs) / durationMs
+                    val nearest = bookmarks.minBy { abs(x(it) - tap.x) }
+                    if (abs(x(nearest) - tap.x) <= 24.dp.toPx()) current(nearest)
+                }
+            },
+    ) {
+        if (durationMs <= 0) return@Canvas
+        val left = inset.toPx()
+        val width = size.width - 2 * left
+        for (b in bookmarks) {
+            val x = left + width * b.timeMs.coerceAtMost(durationMs) / durationMs
+            val color = when (b.kind) {
+                BookmarkKind.EARLY, BookmarkKind.LATE -> Color(0xFFE53935)
+                BookmarkKind.ON_TIME -> Color(0xFF2E9E44)
+                BookmarkKind.MOTION -> Color(0xFFFFA000)
+            }
+            val active = abs(b.timeMs - positionMs) < 120
+            val r = (if (active) 10.dp else 8.dp).toPx()
+            val head = Offset(x, r + 2.dp.toPx())
+            drawLine(color, head, Offset(x, size.height), 2.5.dp.toPx())
+            drawCircle(color, r, head)
+            drawCircle(Color.White, r * 0.38f, head)
+        }
     }
 }
 

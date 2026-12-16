@@ -40,6 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beyvideoassist.R
+import com.beyvideoassist.assist.AssistLog
+import com.beyvideoassist.assist.Bookmark
+import com.beyvideoassist.assist.BookmarkKind
 import com.beyvideoassist.assist.Countdown
 import com.beyvideoassist.assist.CountdownAudio
 import com.beyvideoassist.assist.LaunchArea
@@ -131,7 +134,7 @@ fun AreaEditor(area: LaunchArea, onChange: (LaunchArea) -> Unit, modifier: Modif
  * preview for the launch and frames the screen in red if it came too early or too late.
  */
 @Composable
-fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>, area: LaunchArea, sensitivity: Int) {
+fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>, area: LaunchArea, sensitivity: Int, log: AssistLog) {
     var elapsed by remember { mutableLongStateOf(0L) }
     var verdict by remember { mutableStateOf<Verdict?>(null) }
 
@@ -141,10 +144,11 @@ fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<S
         val pixels = IntArray(SNAPSHOT_SIZE * SNAPSHOT_SIZE)
         countdown.play()
         val start = SystemClock.elapsedRealtime()
+        log.countdownStartedAt = start
         try {
             while (true) {
                 elapsed = SystemClock.elapsedRealtime() - start
-                if (verdict == null && elapsed >= SETTLE_MS && preview != null && preview.holder.surface.isValid) {
+                if (elapsed >= SETTLE_MS && preview != null && preview.holder.surface.isValid) {
                     if (copy(preview, bitmap)) {
                         bitmap.getPixels(pixels, 0, SNAPSHOT_SIZE, 0, 0, SNAPSHOT_SIZE, SNAPSHOT_SIZE)
                         for (i in pixels.indices) {
@@ -152,7 +156,17 @@ fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<S
                             pixels[i] = (((p shr 16) and 255) * 3 + ((p shr 8) and 255) * 6 + (p and 255)) / 10
                         }
                         val at = SystemClock.elapsedRealtime() - start - PREVIEW_LATENCY_MS - FLIGHT_MS // when the top left the launcher
-                        detector.add(pixels, at)?.let { verdict = countdown.window.judge(it) }
+                        detector.add(pixels, at)?.let { if (verdict == null) verdict = countdown.window.judge(it) }
+                        while (log.movements.size < detector.events.size) {
+                            val event = detector.events[log.movements.size]
+                            val kind = if (log.movements.isNotEmpty()) BookmarkKind.MOTION else when (countdown.window.judge(event)) {
+                                Verdict.EARLY -> BookmarkKind.EARLY
+                                Verdict.ON_TIME -> BookmarkKind.ON_TIME
+                                Verdict.LATE -> BookmarkKind.LATE
+                            }
+                            // The bookmark is where the movement is seen in the video, so without the flight time.
+                            log.movements.add(Bookmark(start + event + FLIGHT_MS, kind))
+                        }
                     }
                 }
                 delay(25)
