@@ -5,6 +5,16 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [0.10.0] — 2026-12-16
+
+### Added · Aggiunto
+- Motion tolerance for assisted mode: three levels, plus a custom sensitivity from 1 to 100. The default (medium) is less
+  sensitive than 0.9.0; "low" matches 0.9.0.
+  · *Tolleranza al movimento per la modalità assistita: tre livelli, più una sensibilità personalizzata da 1 a 100. Il valore
+  predefinito (media) è meno sensibile della 0.9.0; «bassa» corrisponde alla 0.9.0.*
+- All camera settings are also available in the ⋮ menu.
+  · *Tutte le impostazioni della fotocamera sono disponibili anche nel menu ⋮.*
+
 ## [0.9.0] — 2026-12-16
 
 ### Changed · Modificato

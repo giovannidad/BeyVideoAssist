@@ -3,6 +3,8 @@ package com.beyvideoassist
 import android.content.Context
 import com.beyvideoassist.assist.AreaChoice
 import com.beyvideoassist.assist.LaunchArea
+import com.beyvideoassist.assist.Sensitivity
+import com.beyvideoassist.assist.ToleranceChoice
 
 /** The frame rate and maximum length chosen by the user, remembered between launches. */
 object RecordingSettings {
@@ -29,6 +31,14 @@ object RecordingSettings {
     }
     fun setCustomArea(context: Context, area: LaunchArea) =
         prefs(context).edit().putFloat("area_top", area.top).putFloat("area_bottom", area.bottom).apply()
+
+    fun toleranceChoice(context: Context): ToleranceChoice =
+        ToleranceChoice.entries.firstOrNull { it.name == prefs(context).getString("tolerance", null) } ?: ToleranceChoice.MEDIUM
+    fun setToleranceChoice(context: Context, choice: ToleranceChoice) = prefs(context).edit().putString("tolerance", choice.name).apply()
+
+    fun customSensitivity(context: Context): Int =
+        prefs(context).getInt("sensitivity", Sensitivity.DEFAULT).coerceIn(Sensitivity.MIN, Sensitivity.MAX)
+    fun setCustomSensitivity(context: Context, value: Int) = prefs(context).edit().putInt("sensitivity", value).apply()
 
     fun maxSeconds(context: Context): Int =
         prefs(context).getInt("seconds", DEFAULT_SECONDS).takeIf { it in DURATIONS } ?: DEFAULT_SECONDS

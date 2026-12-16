@@ -25,13 +25,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,13 +61,30 @@ fun openUrl(context: Context, url: String) {
     }
 }
 
-/** ⋮ button with "About" and "Source code on GitHub". */
+/** A setting shown in the ⋮ menu. [reselect] is an option that reacts also when already selected. */
+class MenuSetting(
+    val title: String,
+    val value: String,
+    val options: List<String>,
+    val selected: Int,
+    val reselect: Int? = null,
+    val onSelect: (Int) -> Unit,
+)
+
+/** ⋮ button with the given [settings], "About" and "Source code on GitHub". */
 @Composable
-fun OverflowMenu(onAbout: () -> Unit, tint: Color = Color.Unspecified, onOpen: () -> Unit = {}) {
+fun OverflowMenu(
+    onAbout: () -> Unit,
+    tint: Color = Color.Unspecified,
+    onOpen: () -> Unit = {},
+    settings: List<MenuSetting> = emptyList(),
+) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
+    // Index of the setting whose options are shown, or -1 for the main list.
+    var page by remember { mutableIntStateOf(-1) }
     Box {
-        IconButton(onClick = { onOpen(); open = true }) {
+        IconButton(onClick = { onOpen(); page = -1; open = true }) {
             Icon(
                 painterResource(R.drawable.ic_more_vert),
                 contentDescription = stringResource(R.string.menu),
@@ -72,6 +92,39 @@ fun OverflowMenu(onAbout: () -> Unit, tint: Color = Color.Unspecified, onOpen: (
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            val current = settings.getOrNull(page)
+            if (current != null) {
+                DropdownMenuItem(
+                    text = { Text(current.title, fontWeight = FontWeight.Bold) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back)) },
+                    onClick = { page = -1 },
+                )
+                HorizontalDivider()
+                current.options.forEachIndexed { i, option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        leadingIcon = { RadioButton(selected = i == current.selected, onClick = null) },
+                        onClick = {
+                            open = false
+                            if (i != current.selected || i == current.reselect) current.onSelect(i)
+                        },
+                    )
+                }
+                return@DropdownMenu
+            }
+            settings.forEachIndexed { i, setting ->
+                DropdownMenuItem(
+                    text = {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            Text(setting.title)
+                            Text(setting.value, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    onClick = { page = i },
+                )
+            }
+            if (settings.isNotEmpty()) HorizontalDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.about)) },
                 onClick = { open = false; onAbout() },

@@ -25,7 +25,11 @@ data class LaunchWindow(val startMs: Long, val endMs: Long) {
  * drawn on screen) is watched. Motion must last two snapshots in a row, and a change of
  * almost everything at once is ignored (the phone was bumped, or the light changed).
  */
-class LaunchDetector(private val size: Int, area: LaunchArea = LaunchArea.HIGH) {
+class LaunchDetector(
+    private val size: Int,
+    area: LaunchArea = LaunchArea.HIGH,
+    sensitivity: Int = Sensitivity.DEFAULT,
+) {
     private var previous: IntArray? = null
     private var candidateMs = -1L
 
@@ -38,7 +42,8 @@ class LaunchDetector(private val size: Int, area: LaunchArea = LaunchArea.HIGH) 
     }
     private val watched = mask.count { it }
     /** A top is as big in a low area as in a tall one, so the minimum does not depend on [area]. */
-    private val minChanged = (MIN_FRAME_FRACTION * size * size).toInt()
+    private val minChanged = (Sensitivity.minFrameFraction(sensitivity) * size * size).toInt()
+    private val pixelDelta = Sensitivity.pixelDelta(sensitivity)
 
     fun add(luma: IntArray, timeMs: Long): Long? {
         require(luma.size == size * size)
@@ -46,7 +51,7 @@ class LaunchDetector(private val size: Int, area: LaunchArea = LaunchArea.HIGH) 
         previous = luma.copyOf()
         if (before == null || onsetMs != null) return onsetMs
         var changed = 0
-        for (i in luma.indices) if (mask[i] && abs(luma[i] - before[i]) > PIXEL_DELTA) changed++
+        for (i in luma.indices) if (mask[i] && abs(luma[i] - before[i]) > pixelDelta) changed++
         val fraction = changed.toFloat() / watched
         if (changed >= minChanged && fraction <= MAX_FRACTION) {
             if (candidateMs < 0) candidateMs = timeMs else onsetMs = candidateMs
@@ -57,8 +62,6 @@ class LaunchDetector(private val size: Int, area: LaunchArea = LaunchArea.HIGH) 
     }
 
     companion object {
-        const val PIXEL_DELTA = 28
-        const val MIN_FRAME_FRACTION = 0.0044f
         const val MAX_FRACTION = 0.65f
     }
 }

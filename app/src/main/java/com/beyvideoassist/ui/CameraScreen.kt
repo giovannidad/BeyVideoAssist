@@ -55,6 +55,8 @@ import com.beyvideoassist.assist.Countdown
 import com.beyvideoassist.assist.CountdownAudio
 import com.beyvideoassist.assist.AreaChoice
 import com.beyvideoassist.assist.LaunchArea
+import com.beyvideoassist.assist.Sensitivity
+import com.beyvideoassist.assist.ToleranceChoice
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -139,6 +141,54 @@ private fun CameraContent(
     LaunchedEffect(assisted) {
         if (assisted && countdown == null) countdown = CountdownAudio.create(context, words)
     }
+    var toleranceChoice by remember { mutableStateOf(RecordingSettings.toleranceChoice(context)) }
+    var customSensitivity by remember { mutableIntStateOf(RecordingSettings.customSensitivity(context)) }
+    var showSensitivity by remember { mutableStateOf(false) }
+    val sensitivity = toleranceChoice.sensitivity ?: customSensitivity
+
+    // Shared by the buttons on screen and by the settings in the menu.
+    val areaNames = stringArrayResource(R.array.area_options).toList()
+    val toleranceNames = stringArrayResource(R.array.tolerance_options).toList()
+    val toleranceValue = if (toleranceChoice == ToleranceChoice.CUSTOM) {
+        stringResource(R.string.tolerance_custom_value, customSensitivity)
+    } else {
+        toleranceNames[toleranceChoice.ordinal]
+    }
+    fun selectArea(index: Int) {
+        val choice = AreaChoice.entries[index]
+        if (choice == AreaChoice.CUSTOM) {
+            editing = customArea
+        } else {
+            areaChoice = choice
+            RecordingSettings.setAreaChoice(context, choice)
+        }
+    }
+    fun selectTolerance(index: Int) {
+        val choice = ToleranceChoice.entries[index]
+        if (choice == ToleranceChoice.CUSTOM) {
+            showSensitivity = true
+        } else {
+            toleranceChoice = choice
+            RecordingSettings.setToleranceChoice(context, choice)
+        }
+    }
+    fun changeAssisted(on: Boolean) {
+        assisted = on
+        RecordingSettings.setAssisted(context, on)
+    }
+    if (showSensitivity) {
+        SensitivityDialog(
+            initial = customSensitivity,
+            onConfirm = {
+                customSensitivity = it
+                toleranceChoice = ToleranceChoice.CUSTOM
+                RecordingSettings.setCustomSensitivity(context, it)
+                RecordingSettings.setToleranceChoice(context, ToleranceChoice.CUSTOM)
+                showSensitivity = false
+            },
+            onDismiss = { showSensitivity = false },
+        )
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     var resumed by remember {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -176,6 +226,12 @@ private fun CameraContent(
         shortage = ResourceCheck.check(context, config.videoBitrate, maxSeconds.toLong())
         showShortage = shortage != null
         return shortage == null
+    }
+    // A longer video needs more free space: check again.
+    fun selectSeconds(seconds: Int) {
+        onMaxSeconds(seconds)
+        shortage = ResourceCheck.check(context, config.videoBitrate, seconds.toLong())
+        showShortage = shortage != null
     }
     val listener = remember {
         object : VideoRecorder.Listener {
@@ -299,14 +355,15 @@ private fun CameraContent(
         if (assisted) {
             val active = countdown
             if (recording && !finishing && active != null) {
-                AssistedRecording(active, preview, words, area)
+                AssistedRecording(active, preview, words, area, sensitivity)
             }
-            val edited = editing
-            if (edited != null) {
-                AreaEditor(edited, { editing = it }, Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
-            } else if (!finishing) {
+            if (editing == null && !finishing) {
                 ArenaGuide(area, Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
             }
+        }
+        // From the menu the area can be set also while assisted mode is off.
+        editing?.let {
+            AreaEditor(it, { a -> editing = a }, Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
         }
 
         val edited = editing
@@ -363,7 +420,49 @@ private fun CameraContent(
                 Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(top = 4.dp, end = 4.dp)
                     .clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)),
             ) {
-                OverflowMenu(onAbout = onAbout, tint = Color.White)
+                OverflowMenu(
+                    onAbout = onAbout,
+                    tint = Color.White,
+                    settings = if (finishing) emptyList() else listOf(
+                        MenuSetting(
+                            title = stringResource(R.string.assisted_title),
+                            value = stringResource(if (assisted) R.string.yes else R.string.no),
+                            options = listOf(stringResource(R.string.no), stringResource(R.string.yes)),
+                            selected = if (assisted) 1 else 0,
+                            onSelect = { changeAssisted(it == 1) },
+                        ),
+                        MenuSetting(
+                            title = stringResource(R.string.area_title),
+                            value = areaNames[areaChoice.ordinal],
+                            options = areaNames,
+                            selected = areaChoice.ordinal,
+                            reselect = AreaChoice.CUSTOM.ordinal,
+                            onSelect = { selectArea(it) },
+                        ),
+                        MenuSetting(
+                            title = stringResource(R.string.tolerance_title),
+                            value = toleranceValue,
+                            options = toleranceNames,
+                            selected = toleranceChoice.ordinal,
+                            reselect = ToleranceChoice.CUSTOM.ordinal,
+                            onSelect = { selectTolerance(it) },
+                        ),
+                        MenuSetting(
+                            title = stringResource(R.string.fps_title),
+                            value = stringResource(R.string.capture_info, config.fps, config.size.width, config.size.height),
+                            options = options.map { stringResource(R.string.capture_info, it.fps, it.size.width, it.size.height) },
+                            selected = options.indexOfFirst { it.fps == config.fps },
+                            onSelect = { onFps(options[it].fps) },
+                        ),
+                        MenuSetting(
+                            title = stringResource(R.string.duration_title),
+                            value = durationLabel(maxSeconds),
+                            options = RecordingSettings.DURATIONS.map { durationLabel(it) },
+                            selected = RecordingSettings.DURATIONS.indexOf(maxSeconds),
+                            onSelect = { selectSeconds(RecordingSettings.DURATIONS[it]) },
+                        ),
+                    ),
+                )
             }
         }
 
@@ -396,28 +495,28 @@ private fun CameraContent(
                     color = Color.White, fontSize = 14.sp,
                     modifier = Modifier.clip(RoundedCornerShape(50))
                         .background(if (assisted) Color(0xFF2E7D32) else Color.Black.copy(alpha = 0.55f))
-                        .clickable { assisted = !assisted; RecordingSettings.setAssisted(context, assisted) }
+                        .clickable { changeAssisted(!assisted) }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 )
                 if (assisted) {
-                    val names = stringArrayResource(R.array.area_options)
                     OptionChip(
-                        label = stringResource(R.string.area_chip, names[areaChoice.ordinal]),
+                        label = stringResource(R.string.area_chip, areaNames[areaChoice.ordinal]),
                         title = stringResource(R.string.area_title),
                         options = AreaChoice.entries.map { it.ordinal },
                         selected = areaChoice.ordinal,
-                        text = { names[it] },
+                        text = { areaNames[it] },
                         // "Custom" always opens the editor, also to change an area already set.
                         reselect = AreaChoice.CUSTOM.ordinal,
-                        onSelect = {
-                            val choice = AreaChoice.entries[it]
-                            if (choice == AreaChoice.CUSTOM) {
-                                editing = customArea
-                            } else {
-                                areaChoice = choice
-                                RecordingSettings.setAreaChoice(context, choice)
-                            }
-                        },
+                        onSelect = { selectArea(it) },
+                    )
+                    OptionChip(
+                        label = stringResource(R.string.tolerance_chip, toleranceValue),
+                        title = stringResource(R.string.tolerance_title),
+                        options = ToleranceChoice.entries.map { it.ordinal },
+                        selected = toleranceChoice.ordinal,
+                        text = { toleranceNames[it] },
+                        reselect = ToleranceChoice.CUSTOM.ordinal,
+                        onSelect = { selectTolerance(it) },
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -438,12 +537,7 @@ private fun CameraContent(
                         options = RecordingSettings.DURATIONS,
                         selected = maxSeconds,
                         text = { durationLabel(it) },
-                        // A longer video needs more free space: check again.
-                        onSelect = {
-                            onMaxSeconds(it)
-                            shortage = ResourceCheck.check(context, config.videoBitrate, it.toLong())
-                            showShortage = shortage != null
-                        },
+                        onSelect = { selectSeconds(it) },
                     )
                 }
             }

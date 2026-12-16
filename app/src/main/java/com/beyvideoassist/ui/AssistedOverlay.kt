@@ -131,12 +131,12 @@ fun AreaEditor(area: LaunchArea, onChange: (LaunchArea) -> Unit, modifier: Modif
  * preview for the launch and frames the screen in red if it came too early or too late.
  */
 @Composable
-fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>, area: LaunchArea) {
+fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>, area: LaunchArea, sensitivity: Int) {
     var elapsed by remember { mutableLongStateOf(0L) }
     var verdict by remember { mutableStateOf<Verdict?>(null) }
 
     LaunchedEffect(countdown) {
-        val detector = LaunchDetector(SNAPSHOT_SIZE, area)
+        val detector = LaunchDetector(SNAPSHOT_SIZE, area, sensitivity)
         val bitmap = Bitmap.createBitmap(SNAPSHOT_SIZE, SNAPSHOT_SIZE, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(SNAPSHOT_SIZE * SNAPSHOT_SIZE)
         countdown.play()

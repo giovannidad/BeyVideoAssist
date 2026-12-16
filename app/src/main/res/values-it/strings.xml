@@ -85,6 +85,24 @@
     <string name="assisted_off">Modalità assistita: no</string>
     <string name="assisted_on">Modalità assistita: sì</string>
     <string name="assisted_hint">Punta il rettangolo sull\'arena e tieni le mani fuori</string>
+    <string name="assisted_title">Modalità assistita</string>
+    <string name="yes">Sì</string>
+    <string name="no">No</string>
+    <string name="tolerance_title">Tolleranza al movimento</string>
+    <string name="tolerance_chip">Tolleranza: %1$s</string>
+    <string name="tolerance_custom_value">Personalizzata (%1$d)</string>
+    <string-array name="tolerance_options">
+        <item>Alta</item>
+        <item>Media</item>
+        <item>Bassa</item>
+        <item>Personalizzata…</item>
+    </string-array>
+    <string name="sensitivity_title">Sensibilità al movimento</string>
+    <string-array name="sensitivity_marks">
+        <item>Poco sensibile: conta solo un movimento netto. Meno falsi allarmi, ma un lancio può sfuggire.</item>
+        <item>Equilibrata: ignora ombre leggere e piccoli movimenti. Consigliata.</item>
+        <item>Molto sensibile: basta il minimo movimento, anche un\'ombra o una mano. Più falsi allarmi.</item>
+    </string-array>
     <string name="area_title">Altezza dell\'area controllata</string>
     <string name="area_chip">Area: %1$s</string>
     <string-array name="area_options">
@@ -105,6 +123,10 @@
         <item>1</item>
         <item>Pronti</item>
         <item>Lancio!</item>
+    </string-array>
+    <string-array name="whats_new_0_10_0">
+        <item>Tolleranza al movimento per la modalità assistita: alta, media o bassa, oppure imposta tu la sensibilità da 1 a 100.</item>
+        <item>Tutte le impostazioni ora sono anche nel menu ⋮ in alto a destra.</item>
     </string-array>
     <string-array name="whats_new_0_9_0">
         <item>Modalità assistita: l\'area controllata ora è un rettangolo largo quanto lo schermo. Scegli l\'altezza, bassa, media o alta, oppure impostala tu trascinando i bordi.</item>

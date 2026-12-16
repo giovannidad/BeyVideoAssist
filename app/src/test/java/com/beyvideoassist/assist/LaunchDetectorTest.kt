@@ -51,6 +51,38 @@ class LaunchDetectorTest {
         }
     }
 
+    @Test fun aSoftShadowIsIgnored() {
+        val d = LaunchDetector(n)
+        val shadow = still().also { for (y in 40..55) for (x in 30..60) it[y * n + x] = 68 }
+        repeat(20) { assertNull(d.add(if (it % 2 == 0) shadow else still(), it * 33L)) }
+    }
+
+    @Test fun aSmallJitterIsIgnored() {
+        val d = LaunchDetector(n)
+        val speck = still().also { for (y in 45..51) for (x in 45..51) it[y * n + x] = 230 }
+        repeat(20) { assertNull(d.add(if (it % 2 == 0) speck else still(), it * 33L)) }
+    }
+
+    @Test fun theMediumLevelIsTheDefault() {
+        assertEquals(36, Sensitivity.pixelDelta(50))
+        assertEquals(0.006f, Sensitivity.minFrameFraction(50), 1e-6f)
+        assertEquals(28, Sensitivity.pixelDelta(75))
+        assertEquals(0.0044f, Sensitivity.minFrameFraction(75), 1e-6f)
+    }
+
+    @Test fun sensitivityDecidesWhetherASoftShadowCounts() {
+        val shadow = still().also { for (y in 40..55) for (x in 30..60) it[y * n + x] = 68 }
+        fun onset(sensitivity: Int): Long? {
+            val d = LaunchDetector(n, sensitivity = sensitivity)
+            d.add(still(), 0); d.add(shadow, 33)
+            return d.add(still(), 66)
+        }
+        assertNull(onset(1))
+        assertNull(onset(50))
+        assertEquals(33L, onset(75))
+        assertEquals(33L, onset(100))
+    }
+
     @Test fun edgesRespectTheLimits() {
         val a = LaunchArea.MEDIUM
         assertEquals(LaunchArea.MIN_HEIGHT, a.withTop(1f).height, 1e-5f)
