@@ -135,6 +135,10 @@
         <item>Ready</item>
         <item>Launch!</item>
     </string-array>
+    <string-array name="whats_new_1_1_0">
+        <item>Assisted videos show LAUNCH above the video bar, with two marks on the bar from the start to the end of the word.</item>
+        <item>You can open a video from your phone: ⋮ menu, Open a video.</item>
+    </string-array>
     <string-array name="whats_new_1_0_0">
         <item>Bookmarks: in assisted videos every movement is marked above the timeline. Tap a bookmark to jump to it.</item>
         <item>Choose what you hear and share: the countdown only (default), the ambient audio only, or both.</item>
@@ -149,4 +153,8 @@
     <string-array name="whats_new_0_8_0">
         <item>Assisted mode: a spoken countdown, “3, 2, 1, Ready, Launch!”, and a red frame if a top starts too early or too late.</item>
     </string-array>
+    <string name="launch_label">LAUNCH</string>
+    <string name="open_video">Open a video</string>
+    <string name="opening_video">Opening the video…</string>
+    <string name="open_video_error">This video cannot be opened.</string>
 </resources>

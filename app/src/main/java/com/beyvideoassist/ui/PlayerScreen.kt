@@ -1,5 +1,14 @@
 package com.beyvideoassist.ui
 
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.OptIn
@@ -389,6 +398,7 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
             Spacer(Modifier.weight(1f))
             Text(formatTime(durationMs), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
         }
+        info?.launch?.let { if (it.first < durationMs) LaunchBar(it, durationMs, positionMs) }
         if (info != null && info.bookmarks.isNotEmpty()) {
             BookmarkBar(info.bookmarks, durationMs, positionMs) {
                 player.pause()
@@ -401,7 +411,18 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
                 player.pause()
                 seeker.seekTo((it * durationMs).toLong())
             },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(32.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(32.dp)
+                .drawWithContent {
+                    drawContent()
+                    val launch = info?.launch
+                    if (launch != null && durationMs > 0 && launch.first < durationMs) {
+                        val left = 2.dp.toPx() // half the thumb: where the track begins
+                        for (ms in listOf(launch.first, launch.last)) {
+                            val x = left + (size.width - 2 * left) * ms.coerceIn(0, durationMs) / durationMs
+                            drawLine(Color(0xFF2E9E44), Offset(x, 5.dp.toPx()), Offset(x, size.height - 5.dp.toPx()), 2.5.dp.toPx(), StrokeCap.Round)
+                        }
+                    }
+                },
         )
 
         // ---------------- speeds (tap = play at that speed)
@@ -494,6 +515,33 @@ private fun AudioChip(names: List<String>, selected: Int, label: String, onSelec
                 )
             }
         }
+    }
+}
+
+/** "LAUNCH" above the slider, over the stretch of video where the word is said. */
+@Composable
+private fun LaunchBar(launch: LongRange, durationMs: Long, positionMs: Long) {
+    val label = stringResource(R.string.launch_label)
+    val measurer = rememberTextMeasurer()
+    val green = Color(0xFF2E9E44)
+    val on = positionMs in launch
+    Canvas(Modifier.fillMaxWidth().height(27.dp)) {
+        if (durationMs <= 0) return@Canvas
+        val left = 14.dp.toPx() // as in BookmarkBar, to line up with the slider's track
+        val width = size.width - 2 * left
+        val from = left + width * launch.first.coerceIn(0, durationMs) / durationMs
+        val to = left + width * launch.last.coerceIn(0, durationMs) / durationMs
+        val text = measurer.measure(
+            label,
+            TextStyle(color = if (on) Color.White else green, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp),
+        )
+        val pill = Size(text.size.width + 16.dp.toPx(), 19.dp.toPx())
+        val x = ((from + to - pill.width) / 2).coerceIn(4.dp.toPx(), maxOf(4.dp.toPx(), size.width - pill.width - 4.dp.toPx()))
+        val corner = CornerRadius(pill.height / 2)
+        if (on) drawRoundRect(green, Offset(x, 0f), pill, corner)
+        else drawRoundRect(green, Offset(x, 0f), pill, corner, style = Stroke(1.5.dp.toPx()))
+        drawText(text, topLeft = Offset(x + (pill.width - text.size.width) / 2, (pill.height - text.size.height) / 2))
+        drawRoundRect(green, Offset(from, size.height - 5.dp.toPx()), Size(maxOf(3.dp.toPx(), to - from), 5.dp.toPx()), CornerRadius(2.5.dp.toPx()))
     }
 }
 

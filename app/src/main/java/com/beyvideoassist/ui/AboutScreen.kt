@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +62,9 @@ fun openUrl(context: Context, url: String) {
     }
 }
 
+/** Opens the system's video picker; provided by the activity. */
+val LocalOpenVideo = staticCompositionLocalOf<() -> Unit> { {} }
+
 /** A setting shown in the ⋮ menu. [reselect] is an option that reacts also when already selected. */
 class MenuSetting(
     val title: String,
@@ -80,6 +84,7 @@ fun OverflowMenu(
     settings: List<MenuSetting> = emptyList(),
 ) {
     val context = LocalContext.current
+    val openVideo = LocalOpenVideo.current
     var open by remember { mutableStateOf(false) }
     // Index of the setting whose options are shown, or -1 for the main list.
     var page by remember { mutableIntStateOf(-1) }
@@ -112,6 +117,11 @@ fun OverflowMenu(
                 }
                 return@DropdownMenu
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.open_video)) },
+                onClick = { open = false; openVideo() },
+            )
+            HorizontalDivider()
             settings.forEachIndexed { i, setting ->
                 DropdownMenuItem(
                     text = {

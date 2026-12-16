@@ -5,6 +5,11 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [1.1.0] — 2026-12-16
+- Assisted videos show "LAUNCH" above the video bar, with two marks on the bar where the word starts and ends.
+  · *Nei video assistiti c'è la scritta «LANCIO» sopra la barra del video, con due tacche sulla barra dove la parola inizia e finisce.*
+- Android: "Open a video" in the ⋮ menu. · *Android: «Apri un video» nel menu ⋮.*
+
 ## [1.0.0] — 2026-12-16
 
 ### Added · Aggiunto

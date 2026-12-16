@@ -52,6 +52,8 @@ class BookmarksAndAudioTest {
     @Test fun infoSurvivesSaving() {
         val info = RecordingInfo(420, listOf(Bookmark(4700, BookmarkKind.ON_TIME), Bookmark(9100, BookmarkKind.MOTION)))
         assertEquals(info, RecordingInfo.decode(info.encode()))
+        val withLaunch = info.copy(launch = 4420L..5010L)
+        assertEquals(withLaunch, RecordingInfo.decode(withLaunch.encode()))
         assertNull(RecordingInfo.decode("garbage"))
     }
 

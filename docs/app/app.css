@@ -189,6 +189,15 @@ a.big { text-decoration: none; }
 /* Player: audio choice, bookmarks */
 .audio-row { display: flex; justify-content: center; }
 .audio-row .opt { margin-top: 6px; padding: 7px 14px; font-size: 13px; background: var(--tonal); color: var(--on-tonal); }
+#launchBar { position: relative; height: 27px; margin: 2px 12px 0; pointer-events: none; --a: calc(9px + (100% - 18px) * var(--from)); --b: calc(9px + (100% - 18px) * var(--to)); }
+#launchBar[hidden] { display: none; }
+#launchBar span { position: absolute; top: 0; left: clamp(34px, calc((var(--a) + var(--b)) / 2), calc(100% - 34px)); transform: translateX(-50%); padding: 2px 8px; border-radius: 999px; border: 1.5px solid #2e9e44; color: #2e9e44; font-size: 11px; font-weight: 700; letter-spacing: .08em; line-height: 14px; transition: background .08s, color .08s; }
+#launchBar i { position: absolute; bottom: 0; height: 5px; left: var(--a); width: max(3px, calc(var(--b) - var(--a))); border-radius: 3px; background: #2e9e44; }
+#launchBar.on span { background: #2e9e44; color: #fff; }
+.slider-wrap { position: relative; display: flex; flex-direction: column; }
+#launchTicks { position: absolute; inset: 0; pointer-events: none; }
+#launchTicks[hidden] { display: none; }
+#launchTicks i { position: absolute; top: 50%; left: calc(21px + (100% - 42px) * var(--at)); width: 2.5px; height: 22px; border-radius: 2px; background: #2e9e44; box-shadow: 0 0 0 1px #fff9; transform: translate(-50%, -50%); }
 #bookmarks { position: relative; height: 30px; margin: 2px 12px -4px; }
 .pin { position: absolute; top: 0; left: calc(9px + (100% - 18px) * var(--at)); width: 34px; height: 30px; transform: translateX(-50%); --c: #ffa000; }
 .pin.onTime { --c: #2e9e44; }

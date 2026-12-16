@@ -82,9 +82,11 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.1.0";
 // Shown once after an update. Add the new version on top at every release of the web app.
 const NEWS = [
+  { version: "1.1.0", it: ["Nei video assistiti c'è la scritta LANCIO sopra la barra del video, con due tacche sulla barra dall'inizio alla fine della parola."],
+    en: ["Assisted videos show LAUNCH above the video bar, with two marks on the bar from the start to the end of the word."] },
   { version: "1.0.0", it: [
     "Modalità assistita: conto alla rovescia e contorno rosso se una trottola parte troppo presto o troppo tardi, con area e tolleranza regolabili.",
     "Segnalibri sulla barra del video dove c'è stato movimento: li tocchi e vai a quel punto.",

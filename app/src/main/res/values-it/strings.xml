@@ -134,6 +134,10 @@
         <item>Pronti</item>
         <item>Lancio!</item>
     </string-array>
+    <string-array name="whats_new_1_1_0">
+        <item>Nei video assistiti c\'è la scritta LANCIO sopra la barra del video, con due tacche sulla barra dall\'inizio alla fine della parola.</item>
+        <item>Puoi aprire un video dal telefono: menu ⋮, Apri un video.</item>
+    </string-array>
     <string-array name="whats_new_1_0_0">
         <item>Segnalibri: nei video in modalità assistita ogni movimento è segnato sopra la barra. Tocca un segnalibro per andare a quel punto.</item>
         <item>Scegli cosa sentire e condividere: solo il conto alla rovescia (predefinito), solo l\'audio ambientale oppure entrambi.</item>
@@ -148,4 +152,8 @@
     <string-array name="whats_new_0_8_0">
         <item>Modalità assistita: conto alla rovescia a voce, «3, 2, 1, Pronti, Lancio!», e contorno rosso se una trottola parte troppo presto o troppo tardi.</item>
     </string-array>
+    <string name="launch_label">LANCIO</string>
+    <string name="open_video">Apri un video</string>
+    <string name="opening_video">Apro il video…</string>
+    <string name="open_video_error">Non riesco ad aprire questo video.</string>
 </resources>

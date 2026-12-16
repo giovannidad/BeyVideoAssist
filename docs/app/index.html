@@ -109,8 +109,12 @@
     <span id="fpsText" class="muted"></span>
     <span id="frameText">—</span>
   </div>
+  <div id="launchBar" hidden><span id="launchLabel"></span><i></i></div>
   <div id="bookmarks" hidden></div>
-  <input id="slider" type="range" min="0" max="0" value="0" step="1">
+  <div class="slider-wrap">
+    <input id="slider" type="range" min="0" max="0" value="0" step="1">
+    <div id="launchTicks" hidden><i></i><i></i></div>
+  </div>
   <div id="speeds" class="speeds"></div>
 
   <div class="jog-row">

@@ -1,5 +1,5 @@
 // Offline support: serve the app shell from the cache, refresh it in the background.
-const CACHE = "bva-v6";
+const CACHE = "bva-v7";
 const FILES = [
   "./", "index.html", "app.css", "core.js", "app.js", "features.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",

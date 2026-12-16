@@ -10,10 +10,16 @@ data class Bookmark(val timeMs: Long, val kind: BookmarkKind)
  * What assisted mode knows about a recording, kept in two files next to the video: where movement
  * was seen, and the countdown's audio with the moment it starts. All times are in the video's time.
  */
-data class RecordingInfo(val countdownStartMs: Long, val bookmarks: List<Bookmark>) {
+data class RecordingInfo(
+    val countdownStartMs: Long,
+    val bookmarks: List<Bookmark>,
+    /** Where "Lancio!" is said, from the L to the O. Null for recordings made before 1.1.0. */
+    val launch: LongRange? = null,
+) {
 
     fun encode(): String = buildString {
         appendLine(countdownStartMs)
+        launch?.let { appendLine("launch ${it.first} ${it.last}") }
         bookmarks.forEach { appendLine("${it.timeMs} ${it.kind}") }
     }
 
@@ -30,7 +36,14 @@ data class RecordingInfo(val countdownStartMs: Long, val bookmarks: List<Bookmar
                 val kind = BookmarkKind.entries.firstOrNull { it.name == parts.getOrNull(1) } ?: return@mapNotNull null
                 Bookmark(time, kind)
             }
-            return RecordingInfo(start, marks)
+            val launch = lines.firstNotNullOfOrNull { line ->
+                val parts = line.split(' ')
+                if (parts.size != 3 || parts[0] != "launch") return@firstNotNullOfOrNull null
+                val from = parts[1].toLongOrNull() ?: return@firstNotNullOfOrNull null
+                val to = parts[2].toLongOrNull() ?: return@firstNotNullOfOrNull null
+                from..to
+            }
+            return RecordingInfo(start, marks, launch)
         }
 
         /** Null for videos recorded without assisted mode. */
@@ -57,6 +70,7 @@ class AssistLog {
         val info = RecordingInfo(
             start - videoStartedAt,
             movements.map { it.copy(timeMs = (it.timeMs - videoStartedAt).coerceAtLeast(0)) },
+            (start - videoStartedAt + countdown.window.startMs)..(start - videoStartedAt + countdown.window.endMs),
         )
         runCatching {
             countdown.writeWav(RecordingInfo.countdownFile(video))

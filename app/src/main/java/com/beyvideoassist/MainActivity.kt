@@ -26,6 +26,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import com.beyvideoassist.ui.LocalOpenVideo
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -122,14 +130,39 @@ private fun App() {
         return
     }
 
-    // Current video (path + recorded fps), or null while on the camera screen.
+    // Current video (path + its fps), or null while on the camera screen.
     var videoPath by rememberSaveable { mutableStateOf<String?>(null) }
     var videoFps by rememberSaveable { mutableStateOf(30) }
 
     var showAbout by rememberSaveable { mutableStateOf(false) }
 
+    val scope = rememberCoroutineScope()
+    var opening by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null || opening) return@rememberLauncherForActivityResult
+        opening = true
+        scope.launch {
+            val opened = VideoFiles.import(context, uri)
+            opening = false
+            if (opened == null) {
+                Toast.makeText(context, R.string.open_video_error, Toast.LENGTH_LONG).show()
+            } else {
+                videoFps = opened.second
+                videoPath = opened.first.absolutePath
+            }
+        }
+    }
+    if (opening) {
+        AlertDialog(
+            onDismissRequest = {},
+            confirmButton = {},
+            text = { Text(stringResource(R.string.opening_video)) },
+        )
+    }
+
     // The About page is drawn on top, so the player keeps its position underneath.
-    Box(Modifier.fillMaxSize()) {
+    val openVideo = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+    CompositionLocalProvider(LocalOpenVideo provides openVideo) { Box(Modifier.fillMaxSize()) {
         val path = videoPath
         if (path == null || !File(path).exists()) {
             CameraScreen(
@@ -141,18 +174,20 @@ private fun App() {
             )
         } else {
             BackHandler(enabled = !showAbout) { videoPath = null; VideoFiles.clear(context) }
-            PlayerScreen(
-                file = File(path),
-                fps = videoFps,
-                onNewVideo = { videoPath = null; VideoFiles.clear(context) },
-                onAbout = { showAbout = true },
-            )
+            key(path) {
+                PlayerScreen(
+                    file = File(path),
+                    fps = videoFps,
+                    onNewVideo = { videoPath = null; VideoFiles.clear(context) },
+                    onAbout = { showAbout = true },
+                )
+            }
         }
         if (showAbout) {
             BackHandler { showAbout = false }
             AboutScreen(onBack = { showAbout = false })
         }
-    }
+    } }
 }
 
 @Composable

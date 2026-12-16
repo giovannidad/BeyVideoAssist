@@ -301,6 +301,7 @@ const features = (() => {
     try { r.beeps?.stop(); } catch { /* already over */ }
     return {
       countdownStartMs: r.t0 - r.recStart,
+      launch: { from: (r.t0 + r.window.start - r.recStart) / 1000, to: (r.t0 + r.window.end - r.recStart) / 1000 },
       bookmarks: r.bookmarks.map(b => ({ time: Math.max(0, b.at - r.recStart) / 1000, kind: b.kind })),
     };
   }
@@ -309,9 +310,28 @@ const features = (() => {
 
   let session = null, beepTrack = null;
 
+  // "LAUNCH" above the slider, over the stretch of video where the word is said.
+  function showLaunch(s) {
+    const bar = $("#launchBar");
+    bar.hidden = $("#launchTicks").hidden = !s?.launch || s.launch.from >= (dur() || 0);
+    if (bar.hidden) return;
+    for (const [i, t] of [s.launch.from, s.launch.to].entries())
+      $("#launchTicks").children[i].style.setProperty("--at", clamp(t / dur(), 0, 1));
+    bar.style.setProperty("--from", clamp(s.launch.from / dur(), 0, 1));
+    bar.style.setProperty("--to", clamp(s.launch.to / dur(), 0, 1));
+    $("#launchLabel").textContent = LANG === "it" ? "LANCIO" : "LAUNCH";
+    const tick = () => {
+      if (session !== s) return;
+      bar.classList.toggle("on", video.currentTime >= s.launch.from && video.currentTime <= s.launch.to);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
   function playerReady(s) {
     playerClosed();
     session = s;
+    showLaunch(s);
     $("#audioChip").hidden = !session;
     $("#bookmarks").hidden = !session?.bookmarks.length;
     if (!session) return;
@@ -329,6 +349,7 @@ const features = (() => {
     if (beepTrack) { beepTrack.pause(); URL.revokeObjectURL(beepTrack.src); }
     beepTrack = null;
     session = null;
+    $("#launchBar").hidden = $("#launchTicks").hidden = true;
     $("#audioChip").hidden = true;
     $("#bookmarks").hidden = true;
   }

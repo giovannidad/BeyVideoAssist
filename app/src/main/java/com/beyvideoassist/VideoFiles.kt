@@ -7,6 +7,13 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.net.Uri
+import android.util.Log
+import android.webkit.MimeTypeMap
+import kotlinx.coroutines.CancellationException
+import kotlin.math.roundToInt
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +37,57 @@ object VideoFiles {
         return File(dir(context).apply { mkdirs() }, "BeyVideo_$stamp.mp4")
     }
 
+    /**
+     * Copies a video chosen by the user into the cache, as if it had just been recorded. Returns it
+     * with its frame rate, or null if it cannot be read; in that case the current video is untouched.
+     */
+    suspend fun import(context: Context, uri: Uri): Pair<File, Int>? = withContext(Dispatchers.IO) {
+        val temp = File(context.cacheDir, "import.tmp")
+        try {
+            context.contentResolver.openInputStream(uri)!!.use { input -> temp.outputStream().use { input.copyTo(it) } }
+            val fps = frameRate(temp) ?: return@withContext null
+            val extension = MimeTypeMap.getSingleton()
+                .getExtensionFromMimeType(context.contentResolver.getType(uri)) ?: "mp4"
+            val target = newVideoFile(context).let { File(it.parentFile, "${it.nameWithoutExtension}.$extension") }
+            if (temp.renameTo(target)) target to fps else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("VideoFiles", "import failed", e)
+            null
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** Average frame rate over the first frames, or null if the file has no video track. */
+    private fun frameRate(file: File): Int? {
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(file.path)
+            val track = (0 until extractor.trackCount).firstOrNull {
+                extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
+            } ?: return null
+            extractor.selectTrack(track)
+            var frames = 0
+            var first = Long.MAX_VALUE
+            var last = Long.MIN_VALUE
+            while (frames < 240 && extractor.sampleTime >= 0) {
+                first = minOf(first, extractor.sampleTime)
+                last = maxOf(last, extractor.sampleTime)
+                frames++
+                if (!extractor.advance()) break
+            }
+            if (frames < 2 || last <= first) return 30
+            return ((frames - 1) * 1_000_000.0 / (last - first)).roundToInt().coerceIn(1, 960)
+        } finally {
+            extractor.release()
+        }
+    }
+
+    private fun mimeType(file: File): String =
+        MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "video/mp4"
+
     fun clear(context: Context) {
         dir(context).listFiles()?.forEach { it.delete() }
     }
@@ -43,7 +101,7 @@ object VideoFiles {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
-                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                put(MediaStore.Video.Media.MIME_TYPE, mimeType(file))
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/BeyVideoAssist")
                     put(MediaStore.Video.Media.IS_PENDING, 1)
@@ -106,7 +164,7 @@ object VideoFiles {
     fun share(context: Context, file: File) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
-            type = "video/mp4"
+            type = mimeType(file)
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
