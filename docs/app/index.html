@@ -53,14 +53,26 @@
 <!-- Camera -->
 <section id="camera" class="screen" hidden>
   <video id="preview" playsinline muted autoplay></video>
+  <div id="camOverlay" hidden><div id="areaRect"><i></i><i></i></div></div>
   <div class="cam-top">
     <button id="camBack" class="icon-btn on-dark" data-i18n-title="back">
       <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
     </button>
     <span id="camLabel" class="pill"></span>
     <span class="spacer"></span>
+    <button class="icon-btn on-dark menu-btn" data-i18n-title="menu"><svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></button>
   </div>
-  <div class="cam-bottom">
+  <div id="countWord"></div>
+  <div id="foul" hidden><span id="foulText"></span></div>
+  <div id="areaEdit" hidden>
+    <p class="cam-hint" id="areaEditHint"></p>
+    <div class="row">
+      <button id="areaCancel" class="opt"></button>
+      <button id="areaOk" class="opt green"></button>
+    </div>
+  </div>
+  <div class="cam-bottom" id="camBottom">
+    <div id="camOptions"></div>
     <span id="recTime" class="pill rec" hidden>0:00</span>
     <button id="recBtn" class="rec-btn" data-i18n-title="record"><span></span></button>
   </div>
@@ -90,12 +102,14 @@
     <video id="video" playsinline loop preload="auto"></video>
     <div id="busy" hidden><span id="busyText"></span></div>
   </div>
+  <div class="audio-row"><button id="audioChip" class="opt" hidden></button></div>
 
   <div class="info">
     <span id="timeText">0:00.00</span>
     <span id="fpsText" class="muted"></span>
     <span id="frameText">—</span>
   </div>
+  <div id="bookmarks" hidden></div>
   <input id="slider" type="range" min="0" max="0" value="0" step="1">
   <div id="speeds" class="speeds"></div>
 
@@ -118,6 +132,7 @@
 <!-- Overflow menu -->
 <div id="menu" hidden>
   <div class="menu-card">
+    <div id="menuSettings"></div>
     <button id="menuAbout" class="menu-item" data-i18n="about"></button>
     <a class="menu-item" href="https://github.com/giovannidad/BeyVideoAssist" target="_blank" rel="noopener" data-i18n="sourceCode"></a>
   </div>
@@ -165,8 +180,45 @@
   </div>
 </div>
 
+<!-- A list of options to pick one from -->
+<div id="picker" class="modal" hidden>
+  <div class="save-card">
+    <span id="pickerTitle"></span>
+    <div id="pickerList"></div>
+  </div>
+</div>
+
+<!-- Custom sensitivity, 1 to 100 -->
+<div id="sens" class="modal" hidden>
+  <div class="save-card">
+    <span id="sensTitle"></span>
+    <output id="sensValue"></output>
+    <div class="sens-scale">
+      <input id="sensRange" type="range" min="1" max="100" step="1">
+      <div class="ticks"><i></i><i></i><i></i></div>
+      <div class="tick-labels"><span>1</span><span>50</span><span>100</span></div>
+    </div>
+    <div id="sensMarks"></div>
+    <div class="row">
+      <button id="sensCancel" class="text-btn"></button>
+      <button id="sensOk" class="big primary small-big"></button>
+    </div>
+  </div>
+</div>
+
+<div id="shareBox" class="modal" hidden>
+  <div class="save-card">
+    <span data-i18n="preparing"></span>
+    <progress id="shareBar" max="1" value="0"></progress>
+    <small class="muted" data-i18n="keepOpen"></small>
+    <div class="row"><button id="shareCancel" class="text-btn" data-i18n="cancel"></button></div>
+  </div>
+</div>
+
 <div id="toast" hidden></div>
 
+<script src="core.js"></script>
 <script src="app.js"></script>
+<script src="features.js"></script>
 </body>
 </html>

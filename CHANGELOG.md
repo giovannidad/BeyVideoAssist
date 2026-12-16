@@ -15,6 +15,14 @@ versioning: [Semantic Versioning](https://semver.org/).
   · *Scelta dell'audio per riproduzione e condivisione dei video assistiti: solo conto alla rovescia (predefinito), solo ambiente
   o entrambi. Salva mantiene il file originale.*
 
+### Web app
+- The web app catches up with Android 1.0.0: assisted mode, watched area, motion tolerance, bookmarks, audio choice,
+  frame rate and length, sharing at 1080×1920. In the browser the countdown is spoken while recording; its soundtrack
+  in playback and sharing is made of beeps.
+  · *La web app raggiunge la 1.0.0 di Android: modalità assistita, area, tolleranza, segnalibri, scelta dell'audio, fps e
+  durata, condivisione in 1080×1920. Nel browser il conto è a voce durante la registrazione; in riproduzione e
+  condivisione la sua traccia è a bip.*
+
 ## [0.10.0] — 2026-12-16
 
 ### Added · Aggiunto

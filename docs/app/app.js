@@ -62,7 +62,6 @@ document.querySelectorAll("[data-i18n-title]").forEach(el => {
 const $ = s => document.querySelector(s);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const MAX_REC_MS = 60_000;
 const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 8];
 const SPEED_LABEL = { 0.1: "0.1×", 0.25: "¼×", 0.5: "½×", 1: "1×", 2: "2×", 4: "4×", 8: "8×" };
 
@@ -83,9 +82,22 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "0.6.0";
+const APP_VERSION = "1.0.0";
 // Shown once after an update. Add the new version on top at every release of the web app.
 const NEWS = [
+  { version: "1.0.0", it: [
+    "Modalità assistita: conto alla rovescia e contorno rosso se una trottola parte troppo presto o troppo tardi, con area e tolleranza regolabili.",
+    "Segnalibri sulla barra del video dove c'è stato movimento: li tocchi e vai a quel punto.",
+    "Scegli cosa sentire e condividere: solo il conto alla rovescia, solo l'ambiente o entrambi.",
+    "Scelta di fotogrammi al secondo e durata massima, e condivisione in 1080×1920 per i social.",
+    "Tutte le impostazioni sono nel menu ⋮.",
+  ], en: [
+    "Assisted mode: countdown and a red frame if a top starts too early or too late, with adjustable area and tolerance.",
+    "Bookmarks on the timeline where something moved: tap one to jump there.",
+    "Choose what you hear and share: the countdown only, the ambient audio only, or both.",
+    "Choose frame rate and maximum length, and share at 1080×1920 for social networks.",
+    "All settings are in the ⋮ menu.",
+  ] },
   { version: "0.6.0", it: ["Dopo ogni aggiornamento l'app mostra cosa è cambiato."], en: ["After every update the app shows what has changed."] },
 ];
 // A service worker already in control at load time means this is not the first visit.
@@ -97,6 +109,7 @@ function show(name) {
   screen = name;
   for (const [k, el] of Object.entries(screens)) el.hidden = k !== name;
   if (name === "player") requestAnimationFrame(() => { drawWheel(); applyZoom(); });
+  if (typeof features !== "undefined") features.screenChanged();
 }
 
 /* ---------------- Home ---------------- */
@@ -146,13 +159,8 @@ async function openCamera() {
     }
   }
   if (screen !== "camera") { closeCamera(); return; } // user went back while the prompt was open
-  // Ask for the highest frame rate the camera offers (often 60, sometimes more).
-  const track = camStream.getVideoTracks()[0];
-  try {
-    const max = track.getCapabilities?.().frameRate?.max;
-    const cur = track.getSettings().frameRate || 0;
-    if (max && max > cur + 1) await track.applyConstraints({ frameRate: { ideal: Math.min(240, max) } });
-  } catch { /* keep the current mode */ }
+  // The frame rate chosen in the settings, or the highest the camera offers.
+  await features.applyFps(camStream.getVideoTracks()[0]);
   preview.srcObject = camStream;
   preview.play().catch(() => {});
   camLabel();
@@ -162,6 +170,7 @@ function closeCamera() {
   if (recorder && recorder.state !== "inactive") { recorder.onstop = null; recorder.stop(); }
   recorder = null;
   clearInterval(recTimer);
+  features.cameraClosed();
   camStream?.getTracks().forEach(t => t.stop());
   camStream = null;
   preview.srcObject = null;
@@ -179,7 +188,7 @@ function pickMime() {
 
 function startRecording() {
   if (!window.MediaRecorder) { toast(T.recNotSupported); return; }
-  if (!camStream) return;
+  if (!camStream || !features.canRecord()) return;
   chunks = [];
   recMime = pickMime();
   const fps = camStream.getVideoTracks()[0].getSettings().frameRate || 30;
@@ -193,6 +202,7 @@ function startRecording() {
   catch { recorder = new MediaRecorder(camStream); }
   recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   recorder.onstop = onRecordingStopped;
+  features.recordingStarted(recorder);
   recorder.start(1000);
   recStart = performance.now();
   $("#recBtn").classList.add("recording");
@@ -201,7 +211,7 @@ function startRecording() {
   recTimer = setInterval(() => {
     const ms = performance.now() - recStart;
     $("#recTime").textContent = formatClock(ms / 1000);
-    if (ms >= MAX_REC_MS) stopRecording();
+    if (ms >= features.maxMs()) stopRecording();
   }, 200);
 }
 
@@ -215,9 +225,10 @@ function onRecordingStopped() {
   const blob = new Blob(chunks, { type });
   chunks = [];
   recorder = null;
+  const session = features.recordingStopped();
   closeCamera();
   if (!blob.size) { show("home"); toast(T.loadFail); return; }
-  openPlayer(blob, newFileName(type.includes("mp4") ? "mp4" : "webm"));
+  openPlayer(blob, newFileName(type.includes("mp4") ? "mp4" : "webm"), session);
 }
 
 $("#recBtn").onclick = () => {
@@ -256,8 +267,9 @@ function setPitch() {
   try { video.mozPreservesPitch = false; } catch {}
 }
 
-async function openPlayer(blob, name) {
+async function openPlayer(blob, name, session = null) {
   video.pause();
+  features.playerClosed();
   if (current.url) URL.revokeObjectURL(current.url);
   current = { url: URL.createObjectURL(blob), blob, name };
   show("player");
@@ -283,6 +295,7 @@ async function openPlayer(blob, name) {
   setPitch();
   await seekAndWait(0.5 / fps);
   video.muted = false;
+  features.playerReady(session);
   $("#slider").max = lastFrame();
   $("#fpsText").textContent = `${Math.round(fps)} fps`;
   setBusy(null);
@@ -332,6 +345,8 @@ async function probeFps() {
 }
 
 function closePlayer() {
+  features.cancelShare();
+  features.playerClosed();
   video.pause();
   video.removeAttribute("src");
   video.load();
@@ -487,6 +502,7 @@ async function saveToGallery(file, kind) {
 }
 
 function offerSave(file, kind) {
+  $("#saveGo").textContent = T.saveToPhotos;
   $("#saveText").textContent = kind === "photo" ? T.readyPhoto : T.readyVideo;
   $("#savePrompt").hidden = false;
   $("#saveGo").onclick = () => {
@@ -505,14 +521,11 @@ $("#btnSave").onclick = () => {
   saveToGallery(file, "video");
 };
 
-$("#btnShare").onclick = async () => {
+$("#btnShare").onclick = () => {
   if (!current.blob) return;
-  const file = new File([current.blob], current.name, { type: current.blob.type || "video/mp4" });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); } catch { /* cancelled */ }
-  } else {
-    toast(T.shareFail);
-  }
+  const probe = new File([new Blob(["x"])], "video.mp4", { type: "video/mp4" });
+  if (navigator.canShare?.({ files: [probe] })) features.share();
+  else toast(T.shareFail);
 };
 if (!navigator.canShare) $("#btnShare").hidden = true;
 
@@ -711,6 +724,7 @@ document.addEventListener("visibilitychange", () => {
     else { closeCamera(); show("home"); }
   } else if (screen === "player") {
     pause();
+    features.cancelShare();
   }
 });
 
