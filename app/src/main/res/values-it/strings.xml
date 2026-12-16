@@ -134,6 +134,9 @@
         <item>Pronti</item>
         <item>Lancio!</item>
     </string-array>
+    <string-array name="whats_new_1_2_0">
+        <item>Nuova guida all\'uso: menu ⋮, Guida. Spiega la modalità assistita e cosa vogliono dire i colori dei segnalibri, e funziona anche offline.</item>
+    </string-array>
     <string-array name="whats_new_1_1_0">
         <item>Nei video assistiti c\'è la scritta LANCIO sopra la barra del video, con due tacche sulla barra dall\'inizio alla fine della parola.</item>
         <item>Puoi aprire un video dal telefono: menu ⋮, Apri un video.</item>
@@ -156,4 +159,6 @@
     <string name="open_video">Apri un video</string>
     <string name="opening_video">Apro il video…</string>
     <string name="open_video_error">Non riesco ad aprire questo video.</string>
+    <string name="guide">Guida</string>
+    <string name="guide_file" translatable="false">it.md</string>
 </resources>

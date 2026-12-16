@@ -5,6 +5,10 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [1.2.0] — 2026-12-16
+- User guide in Italian and English, in the ⋮ menu of the Android app and of the web app, available offline.
+  · *Guida all'uso in italiano e inglese, nel menu ⋮ dell'app Android e della web app, disponibile anche offline.*
+
 ## [1.1.0] — 2026-12-16
 - Assisted videos show "LAUNCH" above the video bar, with two marks on the bar where the word starts and ends.
   · *Nei video assistiti c'è la scritta «LANCIO» sopra la barra del video, con due tacche sulla barra dove la parola inizia e finisce.*

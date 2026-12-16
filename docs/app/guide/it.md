@@ -1,0 +1,55 @@
+# Guida
+
+## Registrare e rivedere
+
+- Tocca il pulsante rosso per registrare e toccalo di nuovo per fermare: il video si apre da solo.
+- Scegli una velocità (da 0.1× a 8×), oppure gira la rotella per andare avanti e indietro fotogramma per fotogramma.
+- Il video si cancella quando ne registri un altro o chiudi l'app. Per tenerlo tocca **Salva**.
+- Con la macchina fotografica salvi il fotogramma che stai guardando.
+- Puoi rivedere anche un video che hai già sul telefono, con **Apri un video**.
+
+## Modalità assistita
+
+Serve a controllare se il lancio è regolare.
+
+- Attiva **Modalità assistita** e punta il rettangolo sull'arena. Tieni fermo il telefono e le mani fuori dal rettangolo.
+- Tocca registra: parte il conto alla rovescia «3, 2, 1, Pronti, Lancio!».
+- Il distacco della trottola deve avvenire **tra la L e la O di «Lancio»**.
+- Se la trottola parte prima o dopo, compare un contorno rosso con «Partenza anticipata!» o «Partenza in ritardo!».
+
+## La scritta LANCIO e le tacche verdi
+
+Quando rivedi il video, sopra la barra c'è la scritta **LANCIO**: si accende mentre il video passa dal momento del «Lancio!».
+
+Le **due tacche verdi sulla barra** segnano dove inizia la L e dove finisce la O. È la finestra in cui il lancio è regolare.
+
+## I colori dei segnalibri
+
+I segnalibri sopra la barra indicano dove l'app ha visto del movimento. Toccane uno per andare a quel punto.
+
+- 🟢 **Verde**: il primo movimento, partito tra la L e la O. Lancio regolare.
+- 🔴 **Rosso**: il primo movimento, partito prima della L o dopo la O. Lancio anticipato o in ritardo.
+- 🟠 **Arancione**: un movimento successivo al lancio. Può essere un urto tra le trottole, una trottola che esce dall'arena o una mano che entra nell'inquadratura. L'app non lo giudica: guardalo tu.
+
+## Cosa sapere prima di decidere
+
+- **Viene giudicata solo la prima trottola che parte.** Se la prima parte bene e la seconda in ritardo, vedi verde. Controlla sempre il lancio al rallentatore.
+- **Movimenti a meno di 0,8 secondi l'uno dall'altro contano come uno solo** e hanno un solo segnalibro.
+- **Il segnalibro è dove la trottola si vede muoversi**, circa un decimo di secondo dopo il distacco. L'app giudica il distacco, stimato: per questo un segnalibro verde può trovarsi poco oltre la tacca della O.
+- **C'è un margine di 0,08 secondi** prima della L e dopo la O. Per i casi al limite decide l'arbitro, fotogramma per fotogramma.
+- **L'app riconosce il movimento, non le trottole.** Una mano, un'ombra o il telefono che si sposta possono dare un falso allarme.
+
+L'app è un aiuto per l'arbitro: la decisione resta sua.
+
+## Impostazioni
+
+Sono tutte nel menu con i tre puntini.
+
+- **Altezza dell'area controllata**: tre altezze pronte, oppure una tua trascinando il bordo in alto e quello in basso.
+- **Tolleranza al movimento**: se hai falsi allarmi scegli una tolleranza più alta, se un lancio non viene visto sceglila più bassa. Con «Personalizzata» imposti la sensibilità da 1 a 100.
+- **Audio dei video assistiti**: solo il conto alla rovescia, solo l'audio dell'ambiente o entrambi. Vale anche per la condivisione. Nella web app il conto alla rovescia del video è fatto di bip.
+- **Fotogrammi al secondo** e **durata massima** della registrazione.
+
+## Video aperti dal telefono
+
+Scritta LANCIO, tacche e segnalibri ci sono solo nei video registrati in modalità assistita: in un video aperto dal telefono l'app non sa quando è partito il conto alla rovescia.

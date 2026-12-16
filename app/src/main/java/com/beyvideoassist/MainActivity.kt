@@ -33,6 +33,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import com.beyvideoassist.ui.LocalOpenVideo
+import com.beyvideoassist.ui.LocalOpenGuide
+import com.beyvideoassist.ui.GuideScreen
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -135,6 +137,7 @@ private fun App() {
     var videoFps by rememberSaveable { mutableStateOf(30) }
 
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    var showGuide by rememberSaveable { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     var opening by remember { mutableStateOf(false) }
@@ -162,7 +165,8 @@ private fun App() {
 
     // The About page is drawn on top, so the player keeps its position underneath.
     val openVideo = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
-    CompositionLocalProvider(LocalOpenVideo provides openVideo) { Box(Modifier.fillMaxSize()) {
+    val openGuide = { showGuide = true }
+    CompositionLocalProvider(LocalOpenVideo provides openVideo, LocalOpenGuide provides openGuide) { Box(Modifier.fillMaxSize()) {
         val path = videoPath
         if (path == null || !File(path).exists()) {
             CameraScreen(
@@ -173,7 +177,7 @@ private fun App() {
                 onAbout = { showAbout = true },
             )
         } else {
-            BackHandler(enabled = !showAbout) { videoPath = null; VideoFiles.clear(context) }
+            BackHandler(enabled = !showAbout && !showGuide) { videoPath = null; VideoFiles.clear(context) }
             key(path) {
                 PlayerScreen(
                     file = File(path),
@@ -186,6 +190,10 @@ private fun App() {
         if (showAbout) {
             BackHandler { showAbout = false }
             AboutScreen(onBack = { showAbout = false })
+        }
+        if (showGuide) {
+            BackHandler { showGuide = false }
+            GuideScreen(onBack = { showGuide = false })
         }
     } }
 }

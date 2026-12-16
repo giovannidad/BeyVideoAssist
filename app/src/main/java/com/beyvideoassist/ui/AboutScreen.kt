@@ -85,6 +85,7 @@ fun OverflowMenu(
 ) {
     val context = LocalContext.current
     val openVideo = LocalOpenVideo.current
+    val openGuide = LocalOpenGuide.current
     var open by remember { mutableStateOf(false) }
     // Index of the setting whose options are shown, or -1 for the main list.
     var page by remember { mutableIntStateOf(-1) }
@@ -135,6 +136,10 @@ fun OverflowMenu(
                 )
             }
             if (settings.isNotEmpty()) HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.guide)) },
+                onClick = { open = false; openGuide() },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.about)) },
                 onClick = { open = false; onAbout() },

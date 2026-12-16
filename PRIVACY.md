@@ -15,6 +15,8 @@ has been released (see *Update check* below). Your videos and photos never leave
 - It leaves the app only when *you* tap **Save** (copied to `Movies/BeyVideoAssist` on your phone)
   or **Share** (sent to the app you choose). A **frame photo** is saved only when you tap 📷
   (to `Pictures/BeyVideoAssist`).
+- A video you pick with **Open a video** is copied into the same private storage and deleted in the same way.
+  The original is not touched.
 - The GitHub link in the menu opens your browser.
 
 **Update check**
@@ -60,6 +62,8 @@ più recente (vedi *Controllo aggiornamenti* sotto). Video e foto non escono mai
 - Esce dall'app solo quando *tu* tocchi **Salva** (copiata in `Movies/BeyVideoAssist` sul telefono)
   o **Condividi** (inviata all'app che scegli). Una **foto del fotogramma** viene salvata solo quando
   tocchi 📷 (in `Pictures/BeyVideoAssist`).
+- Un video che scegli con **Apri un video** viene copiato nella stessa memoria privata e cancellato allo stesso modo.
+  L'originale non viene toccato.
 - Il link a GitHub nel menu apre il browser.
 
 **Controllo aggiornamenti**

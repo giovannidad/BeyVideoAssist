@@ -22,7 +22,7 @@ const STR = {
     savedGalleryVideo: "Video salvato in Download: lo trovi nella Galleria", savedGalleryPhoto: "Foto salvata in Download: la trovi nella Galleria",
     savedVideo: "Video salvato nei download", savedPhoto: "Foto salvata nei download",
     readyVideo: "Video pronto", readyPhoto: "Foto pronta", saveToPhotos: "Salva nelle Foto",
-    menu: "Menu", whatsNew: "Novità", about: "Informazioni", sourceCode: "Codice sorgente su GitHub", webApp: "App web",
+    menu: "Menu", whatsNew: "Novità", guide: "Guida", about: "Informazioni", sourceCode: "Codice sorgente su GitHub", webApp: "App web",
     aboutText: "App gratuita e open source per rivedere le battaglie al rallentatore. Il codice, le versioni Android e le segnalazioni sono sul repository GitHub.",
     openRepo: "Apri il repository", license: "Licenza GNU GPL v3.0",
   },
@@ -45,7 +45,7 @@ const STR = {
     savedGalleryVideo: "Video saved to Download: you'll find it in the Gallery", savedGalleryPhoto: "Photo saved to Download: you'll find it in the Gallery",
     savedVideo: "Video saved to downloads", savedPhoto: "Photo saved to downloads",
     readyVideo: "Video ready", readyPhoto: "Photo ready", saveToPhotos: "Save to Photos",
-    menu: "Menu", whatsNew: "What's new", about: "About", sourceCode: "Source code on GitHub", webApp: "Web app",
+    menu: "Menu", whatsNew: "What's new", guide: "Guide", about: "About", sourceCode: "Source code on GitHub", webApp: "Web app",
     aboutText: "Free, open-source app to review battles in slow motion. Source code, Android releases and issues are on the GitHub repository.",
     openRepo: "Open the repository", license: "GNU GPL v3.0 license",
   },
@@ -82,9 +82,11 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 // Shown once after an update. Add the new version on top at every release of the web app.
 const NEWS = [
+  { version: "1.2.0", it: ["Nuova guida all'uso: menu ⋮, Guida. Spiega la modalità assistita e cosa vogliono dire i colori dei segnalibri, e funziona anche offline."],
+    en: ["New user guide: ⋮ menu, Guide. It explains assisted mode and what the bookmark colors mean, and works offline."] },
   { version: "1.1.0", it: ["Nei video assistiti c'è la scritta LANCIO sopra la barra del video, con due tacche sulla barra dall'inizio alla fine della parola."],
     en: ["Assisted videos show LAUNCH above the video bar, with two marks on the bar from the start to the end of the word."] },
   { version: "1.0.0", it: [
@@ -104,7 +106,7 @@ const NEWS = [
 ];
 // A service worker already in control at load time means this is not the first visit.
 const RETURNING = !!navigator.serviceWorker?.controller;
-const screens = { splash: $("#splash"), home: $("#home"), camera: $("#camera"), player: $("#player"), about: $("#about") };
+const screens = { splash: $("#splash"), home: $("#home"), camera: $("#camera"), player: $("#player"), about: $("#about"), guide: $("#guide") };
 let screen = "splash";
 let aboutReturn = "home";
 function show(name) {
@@ -557,6 +559,28 @@ document.querySelectorAll(".menu-btn").forEach(b => { b.onclick = () => { pause(
 $("#menu").addEventListener("click", e => { if (e.target === $("#menu") || e.target.closest(".menu-item")) $("#menu").hidden = true; });
 $("#menuAbout").onclick = () => { aboutReturn = screen; show("about"); };
 $("#aboutBack").onclick = () => show(aboutReturn);
+
+// The guide is docs/app/guide/<language>.md, shared with the Android app: headings, lists and bold only.
+let guideReturn = "home";
+$("#guideBack").onclick = () => show(guideReturn);
+$("#menuGuide").onclick = async () => {
+  if (screen !== "guide") guideReturn = screen;
+  show("guide");
+  const body = $("#guideBody");
+  if (body.childElementCount) return;
+  const text = await fetch(`guide/${LANG}.md`).then(r => (r.ok ? r.text() : Promise.reject(r.status)));
+  let list = null;
+  for (const line of text.split("\n")) {
+    if (!line.trim() || line.startsWith("# ")) continue;
+    const item = line.startsWith("- "), head = line.startsWith("## ");
+    const e = document.createElement(item ? "li" : head ? "h2" : "p");
+    (item ? line.slice(2) : head ? line.slice(3) : line).split("**").forEach((part, i) => {
+      e.append(i % 2 ? Object.assign(document.createElement("strong"), { textContent: part }) : part);
+    });
+    if (item) { if (!list) body.append(list = document.createElement("ul")); list.append(e); }
+    else { list = null; body.append(e); }
+  }
+};
 
 /* Keyboard (desktop) */
 document.addEventListener("keydown", e => {

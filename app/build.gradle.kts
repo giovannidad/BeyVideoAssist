@@ -24,8 +24,8 @@ android {
         applicationId = "com.beyvideoassist"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.1.0"
+        versionCode = 13
+        versionName = "1.2.0"
     }
 
     signingConfigs {
@@ -56,6 +56,9 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // The user guide is written once, in the web app's folder, and packaged from there.
+    sourceSets.getByName("main").assets.directories.add("../docs/app/guide")
 }
 
 dependencies {

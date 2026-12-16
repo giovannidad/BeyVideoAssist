@@ -135,6 +135,9 @@
         <item>Ready</item>
         <item>Launch!</item>
     </string-array>
+    <string-array name="whats_new_1_2_0">
+        <item>New user guide: ⋮ menu, Guide. It explains assisted mode and what the bookmark colors mean, and works offline.</item>
+    </string-array>
     <string-array name="whats_new_1_1_0">
         <item>Assisted videos show LAUNCH above the video bar, with two marks on the bar from the start to the end of the word.</item>
         <item>You can open a video from your phone: ⋮ menu, Open a video.</item>
@@ -157,4 +160,6 @@
     <string name="open_video">Open a video</string>
     <string name="opening_video">Opening the video…</string>
     <string name="open_video_error">This video cannot be opened.</string>
+    <string name="guide">Guide</string>
+    <string name="guide_file" translatable="false">en.md</string>
 </resources>

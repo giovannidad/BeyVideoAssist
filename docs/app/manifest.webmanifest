@@ -1,7 +1,7 @@
 {
   "name": "BeyVideoAssist",
   "short_name": "BeyVideo",
-  "description": "Record or open a video and replay it in slow motion, frame by frame, with a jog wheel.",
+  "description": "Registra o apri un video e rivedilo al rallentatore, fotogramma per fotogramma. · Record or open a video and replay it in slow motion, frame by frame.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

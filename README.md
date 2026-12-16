@@ -6,7 +6,7 @@
 
 <p align="center">
   Record a battle, then replay it in slow motion — frame by frame, with a jog wheel.<br>
-  <a href="README.it.md">🇮🇹 Leggi in italiano</a>
+  <a href="README.it.md">🇮🇹 Leggi in italiano</a> · <a href="docs/app/guide/en.md">📖 User guide</a>
 </p>
 
 <p align="center">

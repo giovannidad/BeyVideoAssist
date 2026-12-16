@@ -6,7 +6,7 @@
 
 <p align="center">
   Registra una battaglia e rivedila al rallentatore, fotogramma per fotogramma, con una rotella.<br>
-  <a href="README.md">🇬🇧 Read in English</a>
+  <a href="README.md">🇬🇧 Read in English</a> · <a href="docs/app/guide/it.md">📖 Guida all'uso</a>
 </p>
 
 <p align="center">
