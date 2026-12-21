@@ -24,6 +24,7 @@ Instead of the rectangle you can have the app recognise the arena's **rail**: ta
 - Only the **inside of the rail** is watched: hands and the launcher outside the arena do not count.
 - Each blader has **one half of the screen**, left and right. If a launch is early or late, the half of the blader concerned lights up red, saying whether it is the left or the right. Each half is judged on its own.
 - In the bookmarks an **L** (left) or **R** (right) appears next to the bookmark.
+- The rail is found by its **green colour** (if it is not green, by its shape). Keep the **whole rail** in the frame: if most of it is cut off, it is not found.
 - If the rail is not found the rectangle stays. Tap again to remove the rail and go back to the rectangle.
 
 The phone is always held **upright**. Framing well is the referee's job: after the detection the app tells you whether the position needs correcting, or gives you the go-ahead with **"Great position"**. To get it:

@@ -82,9 +82,15 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.3.1";
 // Shown once after an update. Add the new version on top at every release of the web app.
 const NEWS = [
+  { version: "1.3.1", it: [
+    "La rail ora si trova dal suo colore verde, e funziona molto meglio sulle arene vere (provata su video di incontri reali). Se non c'è una rail verde, l'app cerca ancora la forma.",
+    "La ricerca non blocca più la pagina."],
+    en: [
+    "The rail is now found by its green colour, which works much better on real arenas (tested on videos of real matches). If there is no green rail, the app still looks for the shape.",
+    "The search no longer freezes the page."] },
   { version: "1.3.0", it: [
     "Rileva la rail: l'app trova l'arena nell'inquadratura, anche se è ruotata, e osserva solo l'interno, così mani e lanciatore fuori non contano.",
     "Ogni blader ha una metà dello schermo. Un lancio anticipato o in ritardo illumina di rosso quella metà, e i segnalibri dicono se era la sinistra o la destra. Ogni metà è giudicata per conto suo.",

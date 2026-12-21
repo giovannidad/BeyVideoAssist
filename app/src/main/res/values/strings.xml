@@ -147,6 +147,10 @@
         <item>Ready</item>
         <item>Launch!</item>
     </string-array>
+    <string-array name="whats_new_1_3_1">
+        <item>The rail is now found by its green colour, which works much better on real arenas (tested on videos of real matches). If there is no green rail, the app still looks for the shape.</item>
+        <item>Web app: the search no longer freezes the page.</item>
+    </string-array>
     <string-array name="whats_new_1_3_0">
         <item>Detect the rail: the app finds the arena in the frame, even if it is turned, and watches only the inside of it, so hands and the launcher outside do not count.</item>
         <item>Each blader has one half of the screen. An early or late launch lights up that half in red, and the bookmarks say whether it was the left or the right. Each half is judged on its own.</item>

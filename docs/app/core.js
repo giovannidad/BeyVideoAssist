@@ -70,7 +70,148 @@ const ArenaDetector = {
   SAMPLES: 40, REFINE_SAMPLES: 96, MIN_COVERAGE: 0.60, MIN_INSIDE: 0.65, MIN_EDGE: 14, ALIGNED: 0.9,
   MIN_CONTRAST: 0.3, NEIGHBOUR: 0.18, RATIOS: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], TURNS: 12, // of 15 degrees
 
-  find(luma, size) {
+  // `green` (from greenMask) says which pixels are green: stadium rails usually are, and that is much easier to
+  // find than an edge. With a green rail in the picture it is the rail or nothing; otherwise the edges are used.
+  find(luma, size, green) {
+    if (green && green.reduce((n, v) => n + v, 0) >= this.MIN_GREEN * size * size) return this.findGreen(green, size);
+    return this.findEdges(luma, size);
+  },
+
+  // 1 for the pixels (RGBA bytes) that are a clear, bright green.
+  greenMask(rgba) {
+    const out = new Uint8Array(rgba.length / 4);
+    for (let i = 0, j = 0; i < out.length; i++, j += 4) {
+      const r = rgba[j], g = rgba[j + 1], b = rgba[j + 2];
+      if (g < 77 || r >= g || b >= g) continue;
+      const d = g - Math.min(r, b);
+      if (d * 100 < 30 * g) continue;
+      const t = (b - r) / d; // hue 70..165 degrees
+      if (t > -0.833 && t < 0.75) out[i] = 1;
+    }
+    return out;
+  },
+
+  MIN_GREEN: 0.004, MIN_GREEN_COVERAGE: 0.55, MIN_GREEN_CONTRAST: 0.4, MIN_INSIDE_GREEN: 0.8,
+  PARTS: 8, PARTS_NEEDED: 0.75, MIN_GREEN_RADIUS: 0.2, MIN_FINAL_RADIUS: 0.24,
+
+  greens(on, size) {
+    const soft = new Float32Array(size * size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      let t = 0, c = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && xx < size && yy >= 0 && yy < size) { t += on[yy * size + xx]; c++; }
+      }
+      soft[y * size + x] = t / c;
+    }
+    return { size, on, soft };
+  },
+
+  findGreen(mask, size) {
+    const fine = this.greens(mask, size), half = size / 2;
+    // A pixel of the half-size map is green if any of its four is: a thin rail must not vanish.
+    const small = new Uint8Array(half * half);
+    for (let i = 0; i < small.length; i++) {
+      const x = (i % half) * 2, y = Math.floor(i / half) * 2;
+      small[i] = mask[y * size + x] | mask[y * size + x + 1] | mask[(y + 1) * size + x] | mask[(y + 1) * size + x + 1];
+    }
+    const coarse = this.greens(small, half);
+    const cs = Float32Array.from({ length: this.SAMPLES }, (_, i) => Math.cos(2 * Math.PI * i / this.SAMPLES));
+    const sn = Float32Array.from({ length: this.SAMPLES }, (_, i) => Math.sin(2 * Math.PI * i / this.SAMPLES));
+    const s = half;
+    let best = null, bestScore = 0, bestStrength = 0;
+    for (let cx = 0.28 * s; cx <= 0.72 * s; cx += 2) {
+      for (let cy = 0.28 * s; cy <= 0.72 * s; cy += 2) {
+        for (let rx = this.MIN_GREEN_RADIUS * s; rx <= 0.49 * s; rx += 0.025 * s) {
+          for (const ratio of this.RATIOS) {
+            const ry = rx * ratio;
+            if (ry < 0.08 * s) continue;
+            for (let turn = 0; turn < (ratio >= 0.95 ? 1 : this.TURNS); turn++) {
+              const p = [cx, cy, rx, ry, turn * Math.PI / this.TURNS];
+              const score = this.greenScore(coarse, p, cs, sn);
+              if (score > bestScore - 1e-6 && score > 0) {
+                const strong = this.greenStrength(coarse, p, cs, sn);
+                if (score > bestScore + 1e-6 || strong > bestStrength) { bestScore = Math.max(score, bestScore); bestStrength = strong; best = p; }
+              }
+            }
+          }
+        }
+      }
+    }
+    if (!best || bestScore < this.MIN_GREEN_COVERAGE) return null;
+    // Green all around the ring, not only on it: a green table or wall is not a rail.
+    const around = [1 - this.NEIGHBOUR, 1 + this.NEIGHBOUR].map(k =>
+      this.greenScore(coarse, [best[0], best[1], best[2] * k, best[3] * k, best[4]], cs, sn));
+    if (bestScore - (around[0] + around[1]) / 2 < this.MIN_GREEN_CONTRAST) return null;
+    const N = this.REFINE_SAMPLES;
+    const rcs = Float32Array.from({ length: N }, (_, i) => Math.cos(2 * Math.PI * i / N));
+    const rsn = Float32Array.from({ length: N }, (_, i) => Math.sin(2 * Math.PI * i / N));
+    let p = [best[0] * 2, best[1] * 2, best[2] * 2, best[3] * 2, best[4]];
+    let strong = this.greenStrength(fine, p, rcs, rsn);
+    for (const [step, turn] of [[4, 0.14], [3, 0.10], [2, 0.07], [1, 0.035]]) {
+      for (let round = 0; round < 12; round++) {
+        let improved = false;
+        for (let k = 0; k < 5; k++) for (const sign of [-1, 1]) {
+          const q = p.slice();
+          q[k] += sign * (k === 4 ? turn : step);
+          if (q[2] < 4 || q[3] < 4) continue;
+          const v = this.greenStrength(fine, q, rcs, rsn);
+          if (v > strong + 1e-4) { strong = v; p = q; improved = true; }
+        }
+        if (!improved) break;
+      }
+    }
+    if (p[2] < this.MIN_FINAL_RADIUS * size) return null; // the climb ended on a piece of the ring, not on the ring
+    return { cx: p[0] / size, cy: p[1] / size, rx: p[2] / size, ry: p[3] / size, angle: p[4] };
+  },
+
+  // Share of the ellipse (the part inside the frame) that lies on green, give or take a pixel. It counts only
+  // if the green goes all the way round: a short green arc, or a green patch, is not a rail.
+  greenScore(g, p, cs, sn) {
+    const size = g.size, ca = Math.cos(p[4]), sa = Math.sin(p[4]);
+    const perPart = Math.floor(cs.length / this.PARTS);
+    const inParts = new Array(this.PARTS).fill(0), hitParts = new Array(this.PARTS).fill(0);
+    let inside = 0, hits = 0;
+    for (let k = 0; k < cs.length; k++) {
+      const lx = p[2] * cs[k], ly = p[3] * sn[k];
+      const px = p[0] + lx * ca - ly * sa, py = p[1] + lx * sa + ly * ca;
+      if (px < 1.5 || py < 1.5 || px > size - 2.5 || py > size - 2.5) continue;
+      inside++;
+      const part = Math.floor(k / perPart);
+      inParts[part]++;
+      const ux = cs[k] / p[2], uy = sn[k] / p[3];
+      let nx = ux * ca - uy * sa, ny = ux * sa + uy * ca;
+      const n = Math.hypot(nx, ny);
+      nx /= n; ny /= n;
+      for (let o = -1; o <= 1; o++) {
+        const x = Math.min(size - 1, Math.max(0, Math.round(px + nx * o)));
+        const y = Math.min(size - 1, Math.max(0, Math.round(py + ny * o)));
+        if (g.on[y * size + x] > 0) { hits++; hitParts[part]++; break; }
+      }
+    }
+    if (inside < this.MIN_INSIDE_GREEN * cs.length) return 0;
+    let seen = 0, covered = 0;
+    for (let i = 0; i < this.PARTS; i++) {
+      if (inParts[i] > 0) { seen++; if (hitParts[i] >= 0.45 * inParts[i]) covered++; }
+    }
+    if (covered < this.PARTS_NEEDED * seen) return 0;
+    return hits / inside;
+  },
+
+  greenStrength(g, p, cs, sn) {
+    const size = g.size, ca = Math.cos(p[4]), sa = Math.sin(p[4]);
+    let total = 0, n = 0;
+    for (let k = 0; k < cs.length; k++) {
+      const lx = p[2] * cs[k], ly = p[3] * sn[k];
+      const px = p[0] + lx * ca - ly * sa, py = p[1] + lx * sa + ly * ca;
+      if (px < 1.5 || py < 1.5 || px > size - 2.5 || py > size - 2.5) continue;
+      n++;
+      total += g.soft[Math.round(py) * size + Math.round(px)];
+    }
+    return n ? total / n : 0;
+  },
+
+  findEdges(luma, size) {
     const fine = this.edges(luma, size), half = size / 2;
     const small = new Float32Array(half * half);
     for (let i = 0; i < small.length; i++) {

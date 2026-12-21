@@ -160,7 +160,7 @@ private fun CameraContent(
         arenaSearch = 1
         scope.launch {
             val luma = snapshotLuma(view, ARENA_SNAPSHOT)
-            val found = luma?.let { withContext(Dispatchers.Default) { ArenaDetector.find(it, ARENA_SNAPSHOT) } }
+            val found = luma?.let { withContext(Dispatchers.Default) { ArenaDetector.find(it.luma, ARENA_SNAPSHOT, it.green) } }
             arena = found
             arenaSearch = if (found == null) 2 else 0
         }

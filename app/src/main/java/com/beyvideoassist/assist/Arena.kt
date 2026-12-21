@@ -120,8 +120,36 @@ object ArenaDetector {
 
     private class Edges(val size: Int, val gx: FloatArray, val gy: FloatArray, val threshold: Float)
 
-    fun find(luma: IntArray, size: Int): Arena? {
+    /**
+     * [green] says which pixels are green, as [greenMask] gives: stadium rails are usually bright green, and
+     * that is much easier to find than an edge. If it leads nowhere, or is null, the edges of the
+     * luminance are used.
+     */
+    fun find(luma: IntArray, size: Int, green: BooleanArray? = null): Arena? {
         require(luma.size == size * size && size % 2 == 0)
+        if (green != null && green.count { it } >= MIN_GREEN * size * size) {
+            // There is a green rail in the picture: it is that or nothing. Edges would only find shelves and walls.
+            return findGreen(green, size)
+        }
+        return findEdges(luma, size)
+    }
+
+    /** True for the pixels (ARGB) that are a clear, bright green. */
+    fun greenMask(argb: IntArray): BooleanArray = BooleanArray(argb.size) { isGreen(argb[it]) }
+
+    private fun isGreen(argb: Int): Boolean {
+        val r = (argb shr 16) and 255
+        val g = (argb shr 8) and 255
+        val b = argb and 255
+        val mx = g
+        if (mx < 77 || r >= g || b >= g) return false           // bright enough, and green is the strongest
+        val d = g - minOf(r, b)
+        if (d * 100 < 30 * mx) return false                     // saturated enough
+        val t = (b - r).toFloat() / d                            // hue 70..165 degrees
+        return t > -0.833f && t < 0.75f
+    }
+
+    private fun findEdges(luma: IntArray, size: Int): Arena? {
         val fine = edges(luma, size)
         val half = size / 2
         val coarse = edges(halve(luma, size), half)
@@ -171,6 +199,160 @@ object ArenaDetector {
 
         val p = refine(fine, floatArrayOf(found[0] * 2, found[1] * 2, found[2] * 2, found[3] * 2, found[4]))
         return Arena(p[0] / size, p[1] / size, p[2] / size, p[3] / size, p[4])
+    }
+
+    // ---- The rail found by its colour
+
+    private const val MIN_GREEN = 0.004f
+    private const val MIN_GREEN_COVERAGE = 0.55f
+    private const val MIN_GREEN_CONTRAST = 0.4f
+    private const val MIN_INSIDE_GREEN = 0.8f
+    /** The arena is at least this wide (a fraction of the frame, as a radius): a rail is never small in the picture. */
+    private const val MIN_GREEN_RADIUS = 0.2f
+    private const val MIN_FINAL_RADIUS = 0.24f
+    private const val PARTS = 8
+    private const val PARTS_NEEDED = 0.75f
+
+    /** A map of how green each pixel is, 1 or 0, and the same blurred so that there is a slope to climb. */
+    private class Greens(val size: Int, val on: FloatArray, val soft: FloatArray)
+
+    private fun greens(mask: BooleanArray, size: Int): Greens {
+        val on = FloatArray(size * size) { if (mask[it]) 1f else 0f }
+        val soft = FloatArray(size * size)
+        for (y in 0 until size) for (x in 0 until size) {
+            var t = 0f; var c = 0
+            for (dy in -1..1) for (dx in -1..1) {
+                val xx = x + dx; val yy = y + dy
+                if (xx in 0 until size && yy in 0 until size) { t += on[yy * size + xx]; c++ }
+            }
+            soft[y * size + x] = t / c
+        }
+        return Greens(size, on, soft)
+    }
+
+    private fun findGreen(mask: BooleanArray, size: Int): Arena? {
+        if (mask.count { it } < MIN_GREEN * size * size) return null
+        val fine = greens(mask, size)
+        val half = size / 2
+        // A pixel of the half-size map is green if any of its four is: a thin rail must not vanish.
+        val coarse = greens(BooleanArray(half * half) { i ->
+            val x = (i % half) * 2; val y = (i / half) * 2
+            mask[y * size + x] || mask[y * size + x + 1] || mask[(y + 1) * size + x] || mask[(y + 1) * size + x + 1]
+        }, half)
+
+        val cs = FloatArray(SAMPLES) { cos(2 * PI * it / SAMPLES).toFloat() }
+        val sn = FloatArray(SAMPLES) { sin(2 * PI * it / SAMPLES).toFloat() }
+        val s = half.toFloat()
+        var best: FloatArray? = null
+        var bestScore = 0f
+        var bestStrength = 0f
+        var cx = 0.28f * s
+        while (cx <= 0.72f * s) {
+            var cy = 0.28f * s
+            while (cy <= 0.72f * s) {
+                var rx = MIN_GREEN_RADIUS * s
+                while (rx <= 0.49f * s) {
+                    for (ratio in RATIOS) {
+                        val ry = rx * ratio
+                        if (ry < 0.08f * s) continue
+                        for (turn in 0 until (if (ratio >= 0.95f) 1 else TURNS)) {
+                            val p = floatArrayOf(cx, cy, rx, ry, (turn * PI / TURNS).toFloat())
+                            val score = greenScore(coarse, p, cs, sn)
+                            if (score > bestScore - EPS && score > 0f) {
+                                val strong = greenStrength(coarse, p, cs, sn)
+                                if (score > bestScore + EPS || strong > bestStrength) {
+                                    bestScore = max(score, bestScore); bestStrength = strong; best = p
+                                }
+                            }
+                        }
+                    }
+                    rx += 0.025f * s
+                }
+                cy += 2f
+            }
+            cx += 2f
+        }
+        val found = best ?: return null
+        if (bestScore < MIN_GREEN_COVERAGE) return null
+        // Green all around the ring, not only on it: a green table or a green wall is not a rail.
+        val around = listOf(1 - NEIGHBOUR, 1 + NEIGHBOUR).map { k ->
+            greenScore(coarse, floatArrayOf(found[0], found[1], found[2] * k, found[3] * k, found[4]), cs, sn)
+        }.average().toFloat()
+        if (bestScore - around < MIN_GREEN_CONTRAST) return null
+
+        val rcs = FloatArray(REFINE_SAMPLES) { cos(2 * PI * it / REFINE_SAMPLES).toFloat() }
+        val rsn = FloatArray(REFINE_SAMPLES) { sin(2 * PI * it / REFINE_SAMPLES).toFloat() }
+        var p = floatArrayOf(found[0] * 2, found[1] * 2, found[2] * 2, found[3] * 2, found[4])
+        var strong = greenStrength(fine, p, rcs, rsn)
+        for ((step, turn) in listOf(4f to 0.14f, 3f to 0.10f, 2f to 0.07f, 1f to 0.035f)) {
+            for (round in 0 until 12) {
+                var improved = false
+                for (k in 0 until 5) for (sign in floatArrayOf(-1f, 1f)) {
+                    val q = p.copyOf().also { it[k] += sign * (if (k == 4) turn else step) }
+                    if (q[2] < 4f || q[3] < 4f) continue
+                    val v = greenStrength(fine, q, rcs, rsn)
+                    if (v > strong + 1e-4f) { strong = v; p = q; improved = true }
+                }
+                if (!improved) break
+            }
+        }
+        if (p[2] < MIN_FINAL_RADIUS * size) return null // the climb ended on a piece of the ring, not on the ring
+        return Arena(p[0] / size, p[1] / size, p[2] / size, p[3] / size, p[4])
+    }
+
+    /**
+     * Share of the ellipse (the part inside the frame) that lies on green, give or take a pixel. It counts
+     * only if the green goes all the way round: in most of the eight parts of the ring, and most of the ring
+     * is in the frame. A short green arc, or a green patch, is not a rail.
+     */
+    private fun greenScore(g: Greens, p: FloatArray, cs: FloatArray, sn: FloatArray): Float {
+        val size = g.size
+        val ca = cos(p[4]); val sa = sin(p[4])
+        val perPart = cs.size / PARTS
+        val inParts = IntArray(PARTS)
+        val hitParts = IntArray(PARTS)
+        var inside = 0
+        var hits = 0
+        for (k in cs.indices) {
+            val lx = p[2] * cs[k]; val ly = p[3] * sn[k]
+            val px = p[0] + lx * ca - ly * sa
+            val py = p[1] + lx * sa + ly * ca
+            if (px < 1.5f || py < 1.5f || px > size - 2.5f || py > size - 2.5f) continue
+            inside++
+            inParts[k / perPart]++
+            val ux = cs[k] / p[2]; val uy = sn[k] / p[3]
+            var nx = ux * ca - uy * sa
+            var ny = ux * sa + uy * ca
+            val n = sqrt(nx * nx + ny * ny)
+            nx /= n; ny /= n
+            for (o in -1..1) {
+                val x = (px + nx * o).roundToInt().coerceIn(0, size - 1)
+                val y = (py + ny * o).roundToInt().coerceIn(0, size - 1)
+                if (g.on[y * size + x] > 0f) { hits++; hitParts[k / perPart]++; break }
+            }
+        }
+        if (inside < MIN_INSIDE_GREEN * cs.size) return 0f
+        val seen = (0 until PARTS).count { inParts[it] > 0 }
+        val covered = (0 until PARTS).count { inParts[it] > 0 && hitParts[it] >= 0.45f * inParts[it] }
+        if (covered < PARTS_NEEDED * seen) return 0f
+        return hits.toFloat() / inside
+    }
+
+    /** Mean greenness exactly on the ellipse, on the blurred map. */
+    private fun greenStrength(g: Greens, p: FloatArray, cs: FloatArray, sn: FloatArray): Float {
+        val size = g.size
+        val ca = cos(p[4]); val sa = sin(p[4])
+        var total = 0f
+        var n = 0
+        for (k in cs.indices) {
+            val lx = p[2] * cs[k]; val ly = p[3] * sn[k]
+            val px = p[0] + lx * ca - ly * sa
+            val py = p[1] + lx * sa + ly * ca
+            if (px < 1.5f || py < 1.5f || px > size - 2.5f || py > size - 2.5f) continue
+            n++
+            total += g.soft[py.roundToInt() * size + px.roundToInt()]
+        }
+        return if (n == 0) 0f else total / n
     }
 
     private fun halve(luma: IntArray, size: Int): IntArray {

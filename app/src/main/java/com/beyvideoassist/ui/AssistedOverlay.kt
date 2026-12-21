@@ -265,17 +265,20 @@ fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<S
 }
 
 /** A [size] x [size] luminance snapshot of the preview, or null if it cannot be taken now. */
-internal suspend fun snapshotLuma(view: SurfaceView, size: Int): IntArray? {
+internal class Snapshot(val luma: IntArray, val green: BooleanArray)
+
+internal suspend fun snapshotLuma(view: SurfaceView, size: Int): Snapshot? {
     if (!view.holder.surface.isValid) return null
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     if (!copy(view, bitmap)) return null
     val pixels = IntArray(size * size)
     bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+    val green = com.beyvideoassist.assist.ArenaDetector.greenMask(pixels)
     for (i in pixels.indices) {
         val p = pixels[i]
         pixels[i] = (((p shr 16) and 255) * 3 + ((p shr 8) and 255) * 6 + (p and 255)) / 10
     }
-    return pixels
+    return Snapshot(pixels, green)
 }
 
 private suspend fun copy(view: SurfaceView, into: Bitmap): Boolean = suspendCancellableCoroutine { cont ->

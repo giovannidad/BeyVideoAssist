@@ -146,6 +146,10 @@
         <item>Pronti</item>
         <item>Lancio!</item>
     </string-array>
+    <string-array name="whats_new_1_3_1">
+        <item>La rail ora si trova dal suo colore verde, e funziona molto meglio sulle arene vere (provata su video di incontri reali). Se non c\'è una rail verde, l\'app cerca ancora la forma.</item>
+        <item>Web app: la ricerca non blocca più la pagina.</item>
+    </string-array>
     <string-array name="whats_new_1_3_0">
         <item>Rileva la rail: l\'app trova l\'arena nell\'inquadratura, anche se è ruotata, e osserva solo l\'interno, così mani e lanciatore fuori non contano.</item>
         <item>Ogni blader ha una metà dello schermo. Un lancio anticipato o in ritardo illumina di rosso quella metà, e i segnalibri dicono se era la sinistra o la destra. Ogni metà è giudicata per conto suo.</item>

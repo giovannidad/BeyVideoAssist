@@ -219,4 +219,25 @@ class ArenaTest {
         // A file from before sides.
         assertEquals(Side.ANY, RecordingInfo.decode("1000\n2000 ON_TIME\n")!!.bookmarks.single().side)
     }
+
+    @Test fun greenRailIsFoundByItsColour() {
+        val n = 128
+        val argb = IntArray(n * n) { 0xFFD0D0D0.toInt() }
+        for (y in 0 until n) for (x in 0 until n) {
+            val dx = (x - 64) / 44.0; val dy = (y - 62) / 24.0
+            val d = Math.sqrt(dx * dx + dy * dy)
+            if (d in 0.94..1.06) argb[y * n + x] = 0xFF30C040.toInt()
+        }
+        val luma = IntArray(n * n) { 150 }
+        val a = ArenaDetector.find(luma, n, ArenaDetector.greenMask(argb))!!
+        assertEquals(0.5f, a.cx, 0.03f); assertEquals(0.484f, a.cy, 0.03f)
+        assertEquals(0.344f, a.rx, 0.03f); assertEquals(0.1875f, a.ry, 0.03f)
+    }
+
+    @Test fun smallGreenPatchIsNotARail() {
+        val n = 128
+        val argb = IntArray(n * n) { 0xFFD0D0D0.toInt() }
+        for (y in 50 until 60) for (x in 40 until 90) argb[y * n + x] = 0xFF30C040.toInt()
+        assertNull(ArenaDetector.find(IntArray(n * n) { 150 }, n, ArenaDetector.greenMask(argb)))
+    }
 }

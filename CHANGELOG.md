@@ -5,6 +5,11 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [1.3.1] — 2026-12-21
+- **The rail is found by its green colour.** Tested on four videos of real matches, a green rail is found in most frames; without a green rail the shape search of 1.3.0 is used. A rail that is mostly out of the frame is not found, and the app says so.
+  · *La rail si trova dal suo colore verde. Provato su quattro video di incontri reali, una rail verde è trovata nella maggior parte dei fotogrammi; senza rail verde si usa la ricerca per forma della 1.3.0. Una rail in gran parte fuori inquadratura non viene trovata, e l'app lo dice.*
+- Web app: the search runs in a worker and no longer freezes the page. · *Web app: la ricerca gira in un worker e non blocca più la pagina.*
+
 ## [1.3.0] — 2026-12-21
 - **Detect the rail.** The app finds the arena's rail in the frame, even when it is turned, and watches only the inside of it: hands and the launcher outside the arena no longer count. If the rail is not found, the rectangle stays.
   · *Rileva la rail. L'app trova la rail dell'arena nell'inquadratura, anche ruotata, e osserva solo l'interno: mani e lanciatore fuori dall'arena non contano più. Se la rail non viene trovata resta il rettangolo.*

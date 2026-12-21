@@ -24,6 +24,7 @@ Invece del rettangolo puoi far riconoscere all'app la **rail** dell'arena: tocca
 - Viene osservato solo l'**interno della rail**: le mani e il lanciatore fuori dall'arena non contano.
 - Ogni blader ha **una metà dello schermo**, sinistra e destra. Se un lancio è anticipato o in ritardo, si illumina di rosso la metà del blader interessato, con scritto se è la sinistra o la destra. Ogni metà è giudicata per conto suo.
 - Nei segnalibri compare una **S** (sinistra) o una **D** (destra) accanto al segnalibro.
+- La rail si trova dal suo **colore verde** (se non è verde, dalla sua forma). Tieni **tutta la rail** nell'inquadratura: se è in gran parte tagliata, non viene trovata.
 - Se la rail non viene trovata resta il rettangolo. Puoi toccare di nuovo per rimuovere la rail e tornare al rettangolo.
 
 Il telefono va sempre tenuto **in verticale**. Spetta all'arbitro inquadrare bene: dopo il rilevamento l'app ti dice se la posizione va corretta, oppure ti dà il via libera con **«Posizione ottima»**. Per esserlo:

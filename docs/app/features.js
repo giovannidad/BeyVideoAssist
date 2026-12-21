@@ -182,18 +182,33 @@ const features = (() => {
   }
 
   const ARENA_SNAP = 128;
+  let arenaWorker = null, searchToken = 0;
+  // The search takes a second or more: it runs in a worker, and on the page itself only if there is none.
+  function searchArena(luma, green) {
+    return new Promise(resolve => {
+      const inPage = () => setTimeout(() => resolve(ArenaDetector.find(luma, ARENA_SNAP, green)), 0);
+      try {
+        arenaWorker ||= new Worker("arena-worker.js");
+        arenaWorker.onmessage = e => resolve(e.data);
+        arenaWorker.onerror = e => { e.preventDefault(); arenaWorker = null; inPage(); };
+        arenaWorker.postMessage({ luma, green, size: ARENA_SNAP });
+      } catch { arenaWorker = null; inPage(); }
+    });
+  }
   async function findArena() {
     if (arenaSearch === 1 || !preview.videoWidth) return;
+    const token = ++searchToken;
     arenaSearch = 1;
     refresh();
-    await new Promise(r => setTimeout(r, 50)); // let "looking…" show before the page is busy
     const canvas = el("canvas", { width: ARENA_SNAP, height: ARENA_SNAP });
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(preview, 0, 0, ARENA_SNAP, ARENA_SNAP);
     const px = ctx.getImageData(0, 0, ARENA_SNAP, ARENA_SNAP).data;
     const luma = new Uint8Array(ARENA_SNAP * ARENA_SNAP);
     for (let i = 0, j = 0; i < luma.length; i++, j += 4) luma[i] = (px[j] * 3 + px[j + 1] * 6 + px[j + 2]) / 10;
-    arena = ArenaDetector.find(luma, ARENA_SNAP);
+    const found = await searchArena(luma, ArenaDetector.greenMask(px));
+    if (token !== searchToken) return; // the camera was closed meanwhile
+    arena = found;
     arenaSearch = arena ? 0 : 2;
     refresh();
   }
@@ -570,6 +585,7 @@ const features = (() => {
       editing = null;
       arena = null;
       arenaSearch = 0;
+      searchToken++;
       refresh();
       $("#camOptions").hidden = false;
       $("#camBottom").hidden = false;
