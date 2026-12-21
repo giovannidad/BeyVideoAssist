@@ -4,7 +4,8 @@ import java.io.File
 
 enum class BookmarkKind { EARLY, ON_TIME, LATE, MOTION }
 
-data class Bookmark(val timeMs: Long, val kind: BookmarkKind)
+/** [side] is ANY when the rail was not found: the whole area is watched as one. */
+data class Bookmark(val timeMs: Long, val kind: BookmarkKind, val side: Side = Side.ANY)
 
 /**
  * What assisted mode knows about a recording, kept in two files next to the video: where movement
@@ -20,7 +21,7 @@ data class RecordingInfo(
     fun encode(): String = buildString {
         appendLine(countdownStartMs)
         launch?.let { appendLine("launch ${it.first} ${it.last}") }
-        bookmarks.forEach { appendLine("${it.timeMs} ${it.kind}") }
+        bookmarks.forEach { appendLine(if (it.side == Side.ANY) "${it.timeMs} ${it.kind}" else "${it.timeMs} ${it.kind} ${it.side}") }
     }
 
     companion object {
@@ -34,7 +35,7 @@ data class RecordingInfo(
                 val parts = line.split(' ')
                 val time = parts[0].toLongOrNull() ?: return@mapNotNull null
                 val kind = BookmarkKind.entries.firstOrNull { it.name == parts.getOrNull(1) } ?: return@mapNotNull null
-                Bookmark(time, kind)
+                Bookmark(time, kind, Side.entries.firstOrNull { it.name == parts.getOrNull(2) } ?: Side.ANY)
             }
             val launch = lines.firstNotNullOfOrNull { line ->
                 val parts = line.split(' ')

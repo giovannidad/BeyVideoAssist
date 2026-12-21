@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +31,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -37,9 +40,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beyvideoassist.R
+import com.beyvideoassist.assist.Arena
 import com.beyvideoassist.assist.AssistLog
 import com.beyvideoassist.assist.Bookmark
 import com.beyvideoassist.assist.BookmarkKind
@@ -47,7 +52,9 @@ import com.beyvideoassist.assist.Countdown
 import com.beyvideoassist.assist.CountdownAudio
 import com.beyvideoassist.assist.LaunchArea
 import com.beyvideoassist.assist.LaunchDetector
+import com.beyvideoassist.assist.Side
 import com.beyvideoassist.assist.Verdict
+import com.beyvideoassist.assist.Watched
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -61,10 +68,15 @@ private const val FLIGHT_MS = 120L
 /** The camera adjusts exposure when recording starts: do not look for motion yet. */
 private const val SETTLE_MS = 500L
 
-/** The rectangle the user points at the stadium. Fills the same box as the camera preview. */
+/** The rectangle the user points at the stadium, or the rail found. Fills the same box as the camera preview. */
 @Composable
-fun ArenaGuide(area: LaunchArea, modifier: Modifier) {
-    Canvas(modifier) { drawArea(area) }
+fun ArenaGuide(watched: Watched, modifier: Modifier) {
+    Canvas(modifier) {
+        when (watched) {
+            is LaunchArea -> drawArea(watched)
+            is Arena -> drawArena(watched)
+        }
+    }
 }
 
 private fun DrawScope.drawArea(area: LaunchArea) {
@@ -73,6 +85,26 @@ private fun DrawScope.drawArea(area: LaunchArea) {
         topLeft = Offset(size.width * (1 - LaunchArea.WIDTH) / 2, size.height * area.top),
         size = Size(size.width * LaunchArea.WIDTH, size.height * area.height),
         style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 14f))),
+    )
+}
+
+/** The rail as an ellipse, and the line down the middle of the screen that splits the two bladers. */
+private fun DrawScope.drawArena(arena: Arena) {
+    val green = Color(0xFF69F0AE)
+    val path = Path()
+    var top = Float.MAX_VALUE
+    var bottom = 0f
+    for (i in 0..72) {
+        val (x, y) = arena.point((2 * Math.PI * i / 72).toFloat())
+        top = minOf(top, y); bottom = maxOf(bottom, y)
+        if (i == 0) path.moveTo(x * size.width, y * size.height) else path.lineTo(x * size.width, y * size.height)
+    }
+    path.close()
+    drawPath(path, green.copy(alpha = 0.9f), style = Stroke(3.dp.toPx()))
+    val mid = size.width * Arena.SPLIT
+    drawLine(
+        green.copy(alpha = 0.7f), Offset(mid, size.height * top), Offset(mid, size.height * bottom), 2.dp.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 12f)),
     )
 }
 
@@ -134,12 +166,13 @@ fun AreaEditor(area: LaunchArea, onChange: (LaunchArea) -> Unit, modifier: Modif
  * preview for the launch and frames the screen in red if it came too early or too late.
  */
 @Composable
-fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>, area: LaunchArea, sensitivity: Int, log: AssistLog) {
+fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>, watched: Watched, sensitivity: Int, log: AssistLog) {
     var elapsed by remember { mutableLongStateOf(0L) }
-    var verdict by remember { mutableStateOf<Verdict?>(null) }
+    // One verdict for the area, or one for each blader when the rail was found.
+    var verdicts by remember { mutableStateOf<Map<Side, Verdict>>(emptyMap()) }
 
     LaunchedEffect(countdown) {
-        val detector = LaunchDetector(SNAPSHOT_SIZE, area, sensitivity)
+        val detector = LaunchDetector(SNAPSHOT_SIZE, watched, sensitivity)
         val bitmap = Bitmap.createBitmap(SNAPSHOT_SIZE, SNAPSHOT_SIZE, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(SNAPSHOT_SIZE * SNAPSHOT_SIZE)
         countdown.play()
@@ -156,16 +189,20 @@ fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<S
                             pixels[i] = (((p shr 16) and 255) * 3 + ((p shr 8) and 255) * 6 + (p and 255)) / 10
                         }
                         val at = SystemClock.elapsedRealtime() - start - PREVIEW_LATENCY_MS - FLIGHT_MS // when the top left the launcher
-                        detector.add(pixels, at)?.let { if (verdict == null) verdict = countdown.window.judge(it) }
-                        while (log.movements.size < detector.events.size) {
-                            val event = detector.events[log.movements.size]
-                            val kind = if (log.movements.isNotEmpty()) BookmarkKind.MOTION else when (countdown.window.judge(event)) {
+                        detector.add(pixels, at)
+                        for (track in detector.tracks) {
+                            val onset = track.onsetMs ?: continue
+                            if (track.side !in verdicts) verdicts = verdicts + (track.side to countdown.window.judge(onset))
+                        }
+                        while (log.movements.size < detector.moves.size) {
+                            val move = detector.moves[log.movements.size]
+                            val kind = if (!move.first) BookmarkKind.MOTION else when (countdown.window.judge(move.timeMs)) {
                                 Verdict.EARLY -> BookmarkKind.EARLY
                                 Verdict.ON_TIME -> BookmarkKind.ON_TIME
                                 Verdict.LATE -> BookmarkKind.LATE
                             }
                             // The bookmark is where the movement is seen in the video, so without the flight time.
-                            log.movements.add(Bookmark(start + event + FLIGHT_MS, kind))
+                            log.movements.add(Bookmark(start + move.timeMs + FLIGHT_MS, kind, move.side))
                         }
                     }
                 }
@@ -193,21 +230,52 @@ fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<S
                 modifier = Modifier.align(Alignment.Center),
             )
         }
-        val foul = when (verdict) {
-            Verdict.EARLY -> R.string.launch_early
-            Verdict.LATE -> R.string.launch_late
-            else -> null
-        }
-        if (foul != null) {
-            Box(Modifier.fillMaxSize().border(18.dp, Color(0xFFFF1F1F)))
-            Text(
-                stringResource(foul), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 110.dp)
-                    .background(Color(0xFFD50000), RoundedCornerShape(50))
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            )
+        for ((side, verdict) in verdicts) {
+            val foul = when (verdict) {
+                Verdict.EARLY -> R.string.launch_early
+                Verdict.LATE -> R.string.launch_late
+                else -> continue
+            }
+            val red = Color(0xFFFF1F1F)
+            if (side == Side.ANY) {
+                Box(Modifier.fillMaxSize().border(18.dp, red))
+                Text(
+                    stringResource(foul), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 110.dp)
+                        .background(Color(0xFFD50000), RoundedCornerShape(50))
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                )
+            } else {
+                // A half is lit up as well as framed, so it is seen from across the table.
+                val half = Modifier.fillMaxHeight().fillMaxWidth(0.5f)
+                    .align(if (side == Side.LEFT) Alignment.CenterStart else Alignment.CenterEnd)
+                    .background(red.copy(alpha = 0.28f)).border(18.dp, red)
+                Box(half, contentAlignment = Alignment.TopCenter) {
+                    Text(
+                        stringResource(if (side == Side.LEFT) R.string.side_left else R.string.side_right) + "\n" + stringResource(foul),
+                        color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 110.dp, start = 24.dp, end = 24.dp)
+                            .background(Color(0xFFD50000), RoundedCornerShape(20.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+            }
         }
     }
+}
+
+/** A [size] x [size] luminance snapshot of the preview, or null if it cannot be taken now. */
+internal suspend fun snapshotLuma(view: SurfaceView, size: Int): IntArray? {
+    if (!view.holder.surface.isValid) return null
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    if (!copy(view, bitmap)) return null
+    val pixels = IntArray(size * size)
+    bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+    for (i in pixels.indices) {
+        val p = pixels[i]
+        pixels[i] = (((p shr 16) and 255) * 3 + ((p shr 8) and 255) * 6 + (p and 255)) / 10
+    }
+    return pixels
 }
 
 private suspend fun copy(view: SurfaceView, into: Bitmap): Boolean = suspendCancellableCoroutine { cont ->

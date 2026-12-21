@@ -16,6 +16,16 @@ const features = (() => {
       "Equilibrata: ignora ombre leggere e piccoli movimenti. Consigliata.",
       "Molto sensibile: basta il minimo movimento, anche un'ombra o una mano. Più falsi allarmi."],
     words: ["3", "2", "1", "Pronti", "Lancio!"], early: "Partenza anticipata!", late: "Partenza in ritardo!",
+    arenaFind: "Rileva la rail", arenaRemove: "Rail rilevata ✕ (tocca per rimuovere)", arenaSearching: "Cerco la rail…",
+    arenaNone: "Rail non trovata. Inquadra tutta l'arena, oppure usa il rettangolo.",
+    framing: {
+      good: "✓ Posizione ottima: arena intera e al centro. Ogni blader ha una metà dello schermo",
+      cutOff: "L'arena esce dall'inquadratura: allontanati finché si vede tutta la rail",
+      tooSmall: "L'arena è troppo piccola: avvicinati finché occupa quasi tutta la larghezza",
+      offCentre: "L'arena non è al centro: sposta il telefono per centrarla, le metà sono quelle dello schermo",
+      tilted: "L'arena è storta: tieni il telefono dritto e metti i blader a sinistra e a destra dello schermo",
+      tooFlat: "Troppo basso: alza il telefono per vedere l'arena più dall'alto",
+    }, sides: { left: "Sinistra", right: "Destra" }, sideLetters: { left: "S", right: "D" },
     bookmark: "Vai al movimento", preparing: "Preparo il video da condividere…", keepOpen: "Tieni aperta questa pagina.",
     shareReady: "Video pronto", shareOriginal: "Non riesco a convertire il video: condivido l'originale.",
     shareAudioFail: "Non è stato possibile preparare il video con l'audio scelto, quindi non è stato condiviso. Per condividerlo così com'è stato registrato scegli «Solo ambiente».",
@@ -33,6 +43,16 @@ const features = (() => {
       "Balanced: ignores soft shadows and small movements. Recommended.",
       "Very sensitive: the slightest movement counts, even a shadow or a hand. More false alarms."],
     words: ["3", "2", "1", "Ready", "Launch!"], early: "Too early!", late: "Too late!",
+    arenaFind: "Detect the rail", arenaRemove: "Rail detected ✕ (tap to remove)", arenaSearching: "Looking for the rail…",
+    arenaNone: "Rail not found. Frame the whole stadium, or use the rectangle.",
+    framing: {
+      good: "✓ Great position: whole arena, in the middle. Each blader has one half of the screen",
+      cutOff: "The arena is cut off by the edge: step back until the whole rail is in view",
+      tooSmall: "The arena is too small: get closer until it fills most of the width",
+      offCentre: "The arena is off centre: move the phone to put it in the middle, the halves are those of the screen",
+      tilted: "The arena is crooked: hold the phone upright and put the bladers left and right of the screen",
+      tooFlat: "Too low: raise the phone to see the arena more from above",
+    }, sides: { left: "Left", right: "Right" }, sideLetters: { left: "L", right: "R" },
     bookmark: "Go to the movement", preparing: "Preparing the video to share…", keepOpen: "Keep this page open.",
     shareReady: "Video ready", shareOriginal: "The video could not be converted: sharing the original.",
     shareAudioFail: "The video could not be prepared with the chosen audio, so it was not shared. To share it as recorded, choose “Ambient only”.",
@@ -58,6 +78,9 @@ const features = (() => {
   }
 
   const area = () => (cfg.area === 3 ? cfg.customArea : AREA_PRESETS[cfg.area]);
+  // The rail found in the frame. While it is set, the inside of the rail is watched instead of the rectangle.
+  let arena = null, arenaSearch = 0; // 0 = nothing to say, 1 = looking, 2 = nothing found
+  const watched = () => arena || area();
   const sensitivity = () => (cfg.tol === 3 ? cfg.sensitivity : TOLERANCE_PRESETS[cfg.tol]);
   const tolValue = () => (cfg.tol === 3 ? `${T.tolCustom} (${cfg.sensitivity})` : T.tols[cfg.tol]);
   const durLabel = s => (s < 120 ? `${s} s` : `${s / 60} min`);
@@ -86,6 +109,7 @@ const features = (() => {
         if (track) applyFps(track).then(camLabel);
       });
     },
+    arena: () => { if (arena) { arena = null; refresh(); } else findArena(); },
     seconds: () => pick(T.durTitle, DURATIONS.map(durLabel), DURATIONS.indexOf(cfg.seconds), i => set({ seconds: DURATIONS[i] })),
   };
   const rows = [
@@ -111,9 +135,12 @@ const features = (() => {
       return b;
     };
     const chips = [chip("assisted", `${T.assisted}: ${cfg.assisted ? T.on : T.off}`, cfg.assisted ? "green" : "")];
-    if (cfg.assisted) chips.push(chip("area", `${T.areaChip}: ${T.areas[cfg.area]} ▾`), chip("tol", `${T.tolChip}: ${tolValue()} ▾`));
+    if (cfg.assisted) {
+      chips.push(chip("arena", arena ? T.arenaRemove : T.arenaFind, arena ? "green" : ""),
+        chip("area", `${T.areaChip}: ${T.areas[cfg.area]} ▾`), chip("tol", `${T.tolChip}: ${tolValue()} ▾`));
+    }
     chips.push(chip("fps", `${cfg.fps ? cfg.fps + " fps" : "fps max"} ▾`), chip("seconds", `${durLabel(cfg.seconds)} ▾`));
-    $("#camOptions").replaceChildren(...(cfg.assisted ? [el("p", { className: "cam-hint", textContent: T.hint })] : []), ...chips);
+    $("#camOptions").replaceChildren(...(cfg.assisted ? [el("p", { className: "cam-hint", textContent: arenaSearch === 1 ? T.arenaSearching : arenaSearch === 2 ? T.arenaNone : arena ? T.framing[Arena.framing(arena, preview.videoWidth / preview.videoHeight)] : T.hint })] : []), ...chips);
     $("#audioChip").textContent = `${T.audios[AUDIO.indexOf(cfg.audio)]} ▾`;
     layoutOverlay();
   }
@@ -154,6 +181,23 @@ const features = (() => {
     } catch { /* keep the current mode */ }
   }
 
+  const ARENA_SNAP = 128;
+  async function findArena() {
+    if (arenaSearch === 1 || !preview.videoWidth) return;
+    arenaSearch = 1;
+    refresh();
+    await new Promise(r => setTimeout(r, 50)); // let "looking…" show before the page is busy
+    const canvas = el("canvas", { width: ARENA_SNAP, height: ARENA_SNAP });
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(preview, 0, 0, ARENA_SNAP, ARENA_SNAP);
+    const px = ctx.getImageData(0, 0, ARENA_SNAP, ARENA_SNAP).data;
+    const luma = new Uint8Array(ARENA_SNAP * ARENA_SNAP);
+    for (let i = 0, j = 0; i < luma.length; i++, j += 4) luma[i] = (px[j] * 3 + px[j + 1] * 6 + px[j + 2]) / 10;
+    arena = ArenaDetector.find(luma, ARENA_SNAP);
+    arenaSearch = arena ? 0 : 2;
+    refresh();
+  }
+
   let editing = null; // the area being set by hand, until it is confirmed
   async function editArea() {
     if (screen !== "camera") {
@@ -187,6 +231,18 @@ const features = (() => {
     r.style.top = `${a.top * 100}%`;
     r.style.height = `${(a.bottom - a.top) * 100}%`;
     r.classList.toggle("editing", !!editing);
+    r.hidden = !!arena && !editing;
+    const shape = $("#arenaShape");
+    shape.toggleAttribute("hidden", !arena || !!editing); // an SVG element has no .hidden
+    if (arena && !editing) {
+      // In the box's own fractions: the box is stretched to the picture, so a turn here is the turn on the screen.
+      const e = shape.firstElementChild, line = shape.lastElementChild;
+      for (const [k, v] of Object.entries({ cx: arena.cx, cy: arena.cy, rx: arena.rx, ry: arena.ry })) e.setAttribute(k, v * 100);
+      e.setAttribute("transform", `rotate(${arena.angle * 180 / Math.PI} ${arena.cx * 100} ${arena.cy * 100})`);
+      const ys = Array.from({ length: 72 }, (_, i) => Arena.point(arena, 2 * Math.PI * i / 72)[1]);
+      line.setAttribute("x1", Arena.SPLIT * 100); line.setAttribute("x2", Arena.SPLIT * 100);
+      line.setAttribute("y1", Math.min(...ys) * 100); line.setAttribute("y2", Math.max(...ys) * 100);
+    }
     box.classList.toggle("editing", !!editing);
   }
   preview.addEventListener("loadedmetadata", layoutOverlay);
@@ -220,7 +276,7 @@ const features = (() => {
     const t0 = performance.now();
     const r = run = {
       t0, recStart: t0, window: { start: 4000, end: 4600 }, bookmarks: [], verdict: null, timers: [], beeps: null,
-      detector: new LaunchDetector(SNAP, area(), sensitivity()),
+      detector: new LaunchDetector(SNAP, watched(), sensitivity()),
     };
     rec.addEventListener("start", () => { r.recStart = performance.now(); }, { once: true });
 
@@ -274,19 +330,23 @@ const features = (() => {
       const px = ctx.getImageData(0, 0, SNAP, SNAP).data;
       for (let i = 0, j = 0; i < luma.length; i++, j += 4) luma[i] = (px[j] * 3 + px[j + 1] * 6 + px[j + 2]) / 10;
       r.detector.add(luma, performance.now() - t0 - PREVIEW_LATENCY_MS - FLIGHT_MS);
-      while (r.bookmarks.length < r.detector.events.length) {
-        const event = r.detector.events[r.bookmarks.length];
+      while (r.bookmarks.length < r.detector.moves.length) {
+        const move = r.detector.moves[r.bookmarks.length];
         let kind = "motion";
-        if (!r.bookmarks.length) {
-          kind = r.verdict = judgeLaunch(event, r.window);
-          if (kind !== "onTime") {
-            $("#foul").hidden = false;
-            $("#foulText").textContent = T[kind];
-          }
+        if (move.first) {
+          kind = judgeLaunch(move.time, r.window);
+          if (kind !== "onTime") showFoul(move.side, T[kind]);
         }
-        r.bookmarks.push({ at: t0 + event + FLIGHT_MS, kind });
+        r.bookmarks.push({ at: t0 + move.time + FLIGHT_MS, kind, side: move.side });
       }
     }, 33);
+  }
+
+  // A red frame and a message: all around the screen, or over the half where the blader is.
+  function showFoul(side, text) {
+    const box = el("div", { className: "foul " + side }, [el("span", { textContent: side === "any" ? text : `${T.sides[side]}\n${text}` })]);
+    $("#foul").append(box);
+    $("#foul").hidden = false;
   }
 
   function endAssisted() {
@@ -294,6 +354,7 @@ const features = (() => {
     run = null;
     $("#countWord").textContent = "";
     $("#foul").hidden = true;
+    $("#foul").replaceChildren();
     if (!r) return null;
     clearInterval(r.loop);
     r.timers.forEach(clearTimeout);
@@ -302,7 +363,7 @@ const features = (() => {
     return {
       countdownStartMs: r.t0 - r.recStart,
       launch: { from: (r.t0 + r.window.start - r.recStart) / 1000, to: (r.t0 + r.window.end - r.recStart) / 1000 },
-      bookmarks: r.bookmarks.map(b => ({ time: Math.max(0, b.at - r.recStart) / 1000, kind: b.kind })),
+      bookmarks: r.bookmarks.map(b => ({ time: Math.max(0, b.at - r.recStart) / 1000, kind: b.kind, side: b.side })),
     };
   }
 
@@ -336,8 +397,9 @@ const features = (() => {
     $("#bookmarks").hidden = !session?.bookmarks.length;
     if (!session) return;
     $("#bookmarks").replaceChildren(...session.bookmarks.map(b => {
-      const pin = el("button", { className: "pin " + b.kind, title: T.bookmark });
-      pin.setAttribute("aria-label", `${T.bookmark} ${formatTime(b.time)}`);
+      const side = T.sides[b.side];
+      const pin = el("button", { className: "pin " + b.kind, title: T.bookmark }, side ? [el("small", { textContent: T.sideLetters[b.side] })] : []);
+      pin.setAttribute("aria-label", `${T.bookmark} ${formatTime(b.time)}${side ? ` (${side})` : ""}`);
       pin.style.setProperty("--at", clamp(b.time / (dur() || 1), 0, 1));
       pin.onclick = () => { pause(); goFrame(frameOf(b.time)); };
       return pin;
@@ -506,6 +568,9 @@ const features = (() => {
     cameraClosed() {
       endAssisted();
       editing = null;
+      arena = null;
+      arenaSearch = 0;
+      refresh();
       $("#camOptions").hidden = false;
       $("#camBottom").hidden = false;
       $("#camOverlay").hidden = true;

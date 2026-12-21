@@ -17,6 +17,22 @@ It helps you check whether a launch is valid.
 - The top must leave the launcher **between the start and the end of the word "Launch"**.
 - If the top leaves before or after it, a red frame appears with "Too early!" or "Too late!".
 
+## Detecting the rail and the best position
+
+Instead of the rectangle you can have the app recognise the arena's **rail**: tap **Detect the rail** before recording. A green ellipse appears around the rail, with a dashed line down the middle of the screen.
+
+- Only the **inside of the rail** is watched: hands and the launcher outside the arena do not count.
+- Each blader has **one half of the screen**, left and right. If a launch is early or late, the half of the blader concerned lights up red, saying whether it is the left or the right. Each half is judged on its own.
+- In the bookmarks an **L** (left) or **R** (right) appears next to the bookmark.
+- If the rail is not found the rectangle stays. Tap again to remove the rail and go back to the rectangle.
+
+The phone is always held **upright**. Framing well is the referee's job: after the detection the app tells you whether the position needs correcting, or gives you the go-ahead with **"Great position"**. To get it:
+
+- the arena is **entirely in view** and fills almost the whole width;
+- the arena is **in the middle**, because the halves are those of the screen;
+- the phone is **straight**: the bladers are on the left and right of the screen;
+- the arena is seen **from a little above**, not from table level.
+
 ## The LAUNCH label and the green marks
 
 When you review the video, **LAUNCH** is written above the video bar: it lights up while the video goes through the moment of the word.

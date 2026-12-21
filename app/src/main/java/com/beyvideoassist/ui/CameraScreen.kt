@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.beyvideoassist.assist.Countdown
 import com.beyvideoassist.assist.CountdownAudio
+import com.beyvideoassist.assist.Arena
+import com.beyvideoassist.assist.ArenaDetector
+import com.beyvideoassist.assist.Framing
 import com.beyvideoassist.assist.AreaChoice
 import com.beyvideoassist.assist.AssistLog
 import com.beyvideoassist.assist.AudioChoice
@@ -77,7 +81,10 @@ import com.beyvideoassist.VideoFiles
 import com.beyvideoassist.recorder.CaptureConfig
 import com.beyvideoassist.recorder.CaptureConfigChooser
 import com.beyvideoassist.recorder.VideoRecorder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Shorter recordings may not contain a single playable frame. */
@@ -136,11 +143,27 @@ private fun CameraContent(
     var customArea by remember { mutableStateOf(RecordingSettings.customArea(context)) }
     // Not null while the user is setting the custom area; nothing is kept until they confirm.
     var editing by remember { mutableStateOf<LaunchArea?>(null) }
+    // The rail found in the frame. While it is set, the inside of the rail is watched instead of the rectangle.
+    var arena by remember { mutableStateOf<Arena?>(null) }
+    // 0 = nothing to say, 1 = looking, 2 = nothing found.
+    var arenaSearch by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
     val area = when (areaChoice) {
         AreaChoice.LOW -> LaunchArea.LOW
         AreaChoice.MEDIUM -> LaunchArea.MEDIUM
         AreaChoice.HIGH -> LaunchArea.HIGH
         AreaChoice.CUSTOM -> customArea
+    }
+    fun findArena() {
+        val view = preview ?: return
+        if (arenaSearch == 1) return
+        arenaSearch = 1
+        scope.launch {
+            val luma = snapshotLuma(view, ARENA_SNAPSHOT)
+            val found = luma?.let { withContext(Dispatchers.Default) { ArenaDetector.find(it, ARENA_SNAPSHOT) } }
+            arena = found
+            arenaSearch = if (found == null) 2 else 0
+        }
     }
     // The voice is prepared as soon as the mode is on, so recording starts without waiting.
     LaunchedEffect(assisted) {
@@ -364,10 +387,10 @@ private fun CameraContent(
         if (assisted) {
             val active = countdown
             if (recording && !finishing && active != null) {
-                AssistedRecording(active, preview, words, area, sensitivity, assistLog)
+                AssistedRecording(active, preview, words, arena ?: area, sensitivity, assistLog)
             }
             if (editing == null && !finishing) {
-                ArenaGuide(area, Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
+                ArenaGuide(arena ?: area, Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(aspect))
             }
         }
         // From the menu the area can be set also while assisted mode is off.
@@ -502,7 +525,22 @@ private fun CameraContent(
             if (!recording && !finishing) {
                 if (assisted) {
                     Text(
-                        stringResource(if (countdown == null) R.string.assisted_preparing else R.string.assisted_hint),
+                        stringResource(
+                            when {
+                                countdown == null -> R.string.assisted_preparing
+                                arenaSearch == 1 -> R.string.arena_searching
+                                arenaSearch == 2 -> R.string.arena_not_found
+                                arena != null -> when (arena?.framing(aspect)) {
+                                    Framing.CUT_OFF -> R.string.framing_cut_off
+                                    Framing.TOO_SMALL -> R.string.framing_too_small
+                                    Framing.OFF_CENTRE -> R.string.framing_off_centre
+                                    Framing.TILTED -> R.string.framing_tilted
+                                    Framing.TOO_FLAT -> R.string.framing_too_flat
+                                    else -> R.string.framing_good
+                                }
+                                else -> R.string.assisted_hint
+                            },
+                        ),
                         color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 32.dp)
                             .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
@@ -518,6 +556,13 @@ private fun CameraContent(
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 )
                 if (assisted) {
+                    Text(
+                        stringResource(if (arena != null) R.string.arena_remove else R.string.arena_find), color = Color.White, fontSize = 14.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(50))
+                            .background(if (arena != null) Color(0xFF2E7D32) else Color.Black.copy(alpha = 0.55f))
+                            .clickable { if (arena != null) arena = null else findArena() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
                     OptionChip(
                         label = stringResource(R.string.area_chip, areaNames[areaChoice.ordinal]),
                         title = stringResource(R.string.area_title),
@@ -586,6 +631,8 @@ private fun CameraContent(
         }
     }
 }
+
+private const val ARENA_SNAPSHOT = 128
 
 internal fun formatTime(ms: Long): String {
     val total = ms.coerceAtLeast(0)

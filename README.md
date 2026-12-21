@@ -38,7 +38,7 @@ It is designed around three ideas: **very easy to use**, **no lag**, and **nothi
 - 📱 Portrait only, follows your phone's light/dark theme, available in English and Italian.
 - 🧹 **Resource check**: if storage or RAM is short, the app says roughly how much to free before you can record.
 - 🆕 **What's new**: after an update, a short list of what changed.
-- 🏁 **Assisted mode**: spoken countdown "3, 2, 1, Ready, Launch!" and a red frame if a top starts too early or too late. The watched area is a rectangle with three preset heights or a custom one, and the motion tolerance is adjustable. Movements are bookmarked on the timeline, the launch window is marked on it from the L to the end of the word, and you choose whether to hear and share the countdown, the ambient audio or both.
+- 🏁 **Assisted mode**: spoken countdown "3, 2, 1, Ready, Launch!" and a red frame if a top starts too early or too late. The watched area is a rectangle with three preset heights or a custom one, and the motion tolerance is adjustable. Movements are bookmarked on the timeline, the launch window is marked on it from the L to the end of the word, and you choose whether to hear and share the countdown, the ambient audio or both. The app can also **detect the arena's rail** (even if the phone is turned), watch only the inside of it and judge each blader on their own half of the screen, telling you if the phone is in the best position.
 - 🚀 **Splash screen** that checks for a new version at startup, then downloads and installs it if you agree.
 - 🚫 No ads, no tracking. The internet is used only for the update check ([details](PRIVACY.md)).
 

@@ -17,6 +17,22 @@ Serve a controllare se il lancio è regolare.
 - Il distacco della trottola deve avvenire **tra la L e la O di «Lancio»**.
 - Se la trottola parte prima o dopo, compare un contorno rosso con «Partenza anticipata!» o «Partenza in ritardo!».
 
+## Rilevare la rail e la posizione ottima
+
+Invece del rettangolo puoi far riconoscere all'app la **rail** dell'arena: tocca **Rileva la rail** prima di registrare. Compare un'ellisse verde attorno alla rail, con una linea tratteggiata al centro dello schermo.
+
+- Viene osservato solo l'**interno della rail**: le mani e il lanciatore fuori dall'arena non contano.
+- Ogni blader ha **una metà dello schermo**, sinistra e destra. Se un lancio è anticipato o in ritardo, si illumina di rosso la metà del blader interessato, con scritto se è la sinistra o la destra. Ogni metà è giudicata per conto suo.
+- Nei segnalibri compare una **S** (sinistra) o una **D** (destra) accanto al segnalibro.
+- Se la rail non viene trovata resta il rettangolo. Puoi toccare di nuovo per rimuovere la rail e tornare al rettangolo.
+
+Il telefono va sempre tenuto **in verticale**. Spetta all'arbitro inquadrare bene: dopo il rilevamento l'app ti dice se la posizione va corretta, oppure ti dà il via libera con **«Posizione ottima»**. Per esserlo:
+
+- l'arena è **tutta nell'inquadratura** e occupa quasi tutta la larghezza;
+- l'arena è **al centro**, perché le metà sono quelle dello schermo;
+- il telefono è **dritto**: i blader stanno a sinistra e a destra dello schermo;
+- l'arena è vista **un po' dall'alto**, non rasoterra.
+
 ## La scritta LANCIO e le tacche verdi
 
 Quando rivedi il video, sopra la barra c'è la scritta **LANCIO**: si accende mentre il video passa dal momento del «Lancio!».

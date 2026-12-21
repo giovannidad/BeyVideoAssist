@@ -183,8 +183,18 @@ a.big { text-decoration: none; }
 #areaEdit .opt { padding: 12px 24px; font-size: 16px; }
 #countWord { position: absolute; left: 0; right: 0; top: 38%; transform: translateY(-50%); text-align: center; color: #fff; font-size: 180px; font-weight: 900; text-shadow: 0 0 18px #000; pointer-events: none; }
 #countWord.long { font-size: min(72px, 17vw); }
-#foul { position: absolute; inset: 0; border: 18px solid #ff1f1f; pointer-events: none; display: flex; justify-content: center; }
-#foul span { margin-top: calc(92px + env(safe-area-inset-top)); height: fit-content; background: #d50000; color: #fff; font-size: 22px; font-weight: 700; padding: 10px 20px; border-radius: 999px; }
+#foul { position: absolute; inset: 0; pointer-events: none; }
+.foul { position: absolute; top: 0; bottom: 0; display: flex; justify-content: center; border: 18px solid #ff1f1f; }
+.foul.any { left: 0; right: 0; }
+.foul.left { left: 0; width: 50%; background: rgba(255,31,31,.28); }
+.foul.right { right: 0; width: 50%; background: rgba(255,31,31,.28); }
+.foul span { margin-top: calc(92px + env(safe-area-inset-top)); height: fit-content; background: #d50000; color: #fff; font-size: 22px; font-weight: 700; padding: 10px 20px; border-radius: 999px; }
+.foul.left span, .foul.right span { font-size: 16px; padding: 8px 12px; border-radius: 20px; text-align: center; white-space: pre-line; }
+#arenaShape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#arenaShape ellipse { fill: none; stroke: rgba(105,240,174,.9); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+#arenaShape line { stroke: rgba(105,240,174,.7); stroke-width: 2px; stroke-dasharray: 14 12; vector-effect: non-scaling-stroke; }
+#areaRect[hidden], #arenaShape[hidden] { display: none; }
+.pin small { position: absolute; left: calc(50% + 11px); top: 2px; font-size: 10px; font-weight: 700; color: var(--c); }
 
 /* Player: audio choice, bookmarks */
 .audio-row { display: flex; justify-content: center; }

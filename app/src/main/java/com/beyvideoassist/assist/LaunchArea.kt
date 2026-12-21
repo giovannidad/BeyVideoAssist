@@ -4,10 +4,10 @@ package com.beyvideoassist.assist
  * The rectangle watched for the launch. It is always centred horizontally and [WIDTH] wide;
  * [top] and [bottom] are fractions of the frame's height.
  */
-data class LaunchArea(val top: Float, val bottom: Float) {
+data class LaunchArea(val top: Float, val bottom: Float) : Watched {
     val height get() = bottom - top
 
-    fun contains(x: Float, y: Float) = x in (1 - WIDTH) / 2..(1 + WIDTH) / 2 && y in top..bottom
+    override fun contains(x: Float, y: Float) = x in (1 - WIDTH) / 2..(1 + WIDTH) / 2 && y in top..bottom
 
     fun withTop(y: Float) = copy(top = y.coerceIn(maxOf(MIN_TOP, bottom - MAX_HEIGHT), bottom - MIN_HEIGHT))
 

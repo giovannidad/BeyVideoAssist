@@ -24,40 +24,230 @@ const Sensitivity = {
   minFrameFraction: s => 0.006 + (50 - s) * 0.000064,
 };
 
-// Movement is looked for inside `area`, on size x size luminance snapshots of the whole frame.
-class LaunchDetector {
-  constructor(size, area, sensitivity = 50) {
-    this.size = size;
-    this.mask = new Uint8Array(size * size);
-    this.watched = 0;
-    for (let i = 0; i < size * size; i++) {
-      const x = (i % size + 0.5) / size, y = (Math.floor(i / size) + 0.5) / size;
-      if (x >= (1 - AREA.WIDTH) / 2 && x <= (1 + AREA.WIDTH) / 2 && y >= area.top && y <= area.bottom) {
-        this.mask[i] = 1; this.watched++;
+// The stadium as it is in the frame: the ellipse of its rail, turned by `angle` radians. Values are fractions
+// of the frame's width and height, so it is the ellipse that is drawn when they are multiplied by its size.
+const Arena = {
+  INSIDE: 0.96, MAX_TILT: 8, ROUND: 0.9, MIN_FLATNESS: 0.4, MIN_WIDTH: 0.6, MAX_OFF_CENTRE: 0.06,
+  SPLIT: 0.5, // the two halves are those of the screen: the arena has to be in the middle of it
+  is: w => w && w.rx !== undefined,
+  // Only the inside is watched, a little short of the rail so that the rail itself never counts.
+  contains(a, x, y) {
+    const dx = x - a.cx, dy = y - a.cy, c = Math.cos(a.angle), s = Math.sin(a.angle);
+    const u = (dx * c + dy * s) / (a.rx * this.INSIDE), v = (-dx * s + dy * c) / (a.ry * this.INSIDE);
+    return u * u + v * v <= 1;
+  },
+  point(a, t) {
+    const lx = a.rx * Math.cos(t), ly = a.ry * Math.sin(t), c = Math.cos(a.angle), s = Math.sin(a.angle);
+    return [a.cx + lx * c - ly * s, a.cy + lx * s + ly * c];
+  },
+  // Is the phone where it should be? `aspect` is the frame's width over its height (the phone is always held
+  // upright). The arena should be whole, big, in the middle, with its long side across the screen, seen from a little above.
+  framing(a, aspect) {
+    const pts = Array.from({ length: 72 }, (_, i) => this.point(a, 2 * Math.PI * i / 72));
+    const xs0 = pts.map(p => p[0]), ys0 = pts.map(p => p[1]);
+    if (Math.min(...xs0) < 0.015 || Math.max(...xs0) > 0.985 || Math.min(...ys0) < 0.015 || Math.max(...ys0) > 0.985) return "cutOff";
+    if (Math.max(...xs0) - Math.min(...xs0) < this.MIN_WIDTH) return "tooSmall";
+    if (Math.abs(a.cx - this.SPLIT) > this.MAX_OFF_CENTRE) return "offCentre";
+    // Principal axes of the outline, as they are on the screen's pixels.
+    const xs = xs0.map(x => x * aspect), mx = xs.reduce((p, q) => p + q) / xs.length, my = ys0.reduce((p, q) => p + q) / ys0.length;
+    let sxx = 0, syy = 0, sxy = 0;
+    for (let i = 0; i < xs.length; i++) {
+      sxx += (xs[i] - mx) ** 2; syy += (ys0[i] - my) ** 2; sxy += (xs[i] - mx) * (ys0[i] - my);
+    }
+    const common = Math.sqrt((sxx - syy) ** 2 / 4 + sxy * sxy), major = (sxx + syy) / 2 + common, minor = (sxx + syy) / 2 - common;
+    const ratio = Math.sqrt(Math.max(minor, 0) / major);
+    // Seen from straight above it is round: no direction to speak of.
+    if (ratio < this.ROUND && Math.abs(0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI) > this.MAX_TILT) return "tilted";
+    if (ratio < this.MIN_FLATNESS) return "tooFlat";
+    return "good";
+  },
+};
+
+// Looks for the rail in a size x size luminance snapshot of the whole frame: the strongest ellipse, of any turn,
+// made of edges that run along it. Same method and numbers as the Android app: first on a half-size picture, on a
+// coarse grid, then the best ellipse is slid into place on the full-size one. Returns null if nothing looks like one.
+const ArenaDetector = {
+  SAMPLES: 40, REFINE_SAMPLES: 96, MIN_COVERAGE: 0.60, MIN_INSIDE: 0.65, MIN_EDGE: 14, ALIGNED: 0.9,
+  MIN_CONTRAST: 0.3, NEIGHBOUR: 0.18, RATIOS: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], TURNS: 12, // of 15 degrees
+
+  find(luma, size) {
+    const fine = this.edges(luma, size), half = size / 2;
+    const small = new Float32Array(half * half);
+    for (let i = 0; i < small.length; i++) {
+      const x = (i % half) * 2, y = Math.floor(i / half) * 2;
+      small[i] = Math.floor((luma[y * size + x] + luma[y * size + x + 1] + luma[(y + 1) * size + x] + luma[(y + 1) * size + x + 1]) / 4);
+    }
+    const coarse = this.edges(small, half);
+    const cs = Float32Array.from({ length: this.SAMPLES }, (_, i) => Math.cos(2 * Math.PI * i / this.SAMPLES));
+    const sn = Float32Array.from({ length: this.SAMPLES }, (_, i) => Math.sin(2 * Math.PI * i / this.SAMPLES));
+    const s = half, maxR = 0.49 * s;
+    let best = null, bestScore = 0, bestStrength = 0;
+    for (let cx = 0.28 * s; cx <= 0.72 * s; cx += 2) {
+      for (let cy = 0.28 * s; cy <= 0.72 * s; cy += 2) {
+        for (let rx = 0.14 * s; rx <= maxR; rx += 0.025 * s) {
+          for (const ratio of this.RATIOS) {
+            const ry = rx * ratio;
+            if (ry < 0.08 * s) continue;
+            for (let turn = 0; turn < (ratio >= 0.95 ? 1 : this.TURNS); turn++) {
+              const p = [cx, cy, rx, ry, turn * Math.PI / this.TURNS];
+              const score = this.score(coarse, p, cs, sn);
+              // Equal scores are common (the check allows a pixel either way): the one whose edges are strongest wins.
+              if (score > bestScore - 1e-6 && score > 0) {
+                const strong = this.strength(coarse, p, cs, sn);
+                if (score > bestScore + 1e-6 || strong > bestStrength) { bestScore = Math.max(score, bestScore); bestStrength = strong; best = p; }
+              }
+            }
+          }
+        }
       }
     }
+    if (!best || bestScore < this.MIN_COVERAGE) return null;
+    const around = [1 - this.NEIGHBOUR, 1 + this.NEIGHBOUR].map(k =>
+      this.score(coarse, [best[0], best[1], best[2] * k, best[3] * k, best[4]], cs, sn));
+    if (bestScore - (around[0] + around[1]) / 2 < this.MIN_CONTRAST) return null;
+    const p = this.refine(fine, [best[0] * 2, best[1] * 2, best[2] * 2, best[3] * 2, best[4]]);
+    return { cx: p[0] / size, cy: p[1] / size, rx: p[2] / size, ry: p[3] / size, angle: p[4] };
+  },
+
+  edges(luma, size) {
+    const smooth = new Float32Array(size * size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      let total = 0, count = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && xx < size && yy >= 0 && yy < size) { total += luma[yy * size + xx]; count++; }
+      }
+      smooth[y * size + x] = total / count;
+    }
+    const gx = new Float32Array(size * size), gy = new Float32Array(size * size);
+    let sum = 0;
+    for (let y = 1; y < size - 1; y++) for (let x = 1; x < size - 1; x++) {
+      const i = y * size + x;
+      const a = smooth[i - size - 1], b = smooth[i - size], c = smooth[i - size + 1];
+      const d = smooth[i - 1], f = smooth[i + 1];
+      const g = smooth[i + size - 1], h = smooth[i + size], k = smooth[i + size + 1];
+      gx[i] = (c + 2 * f + k) - (a + 2 * d + g);
+      gy[i] = (g + 2 * h + k) - (a + 2 * b + c);
+      sum += Math.hypot(gx[i], gy[i]);
+    }
+    const mean = sum / ((size - 2) * (size - 2)) / 4; // gradients are 4 times a luminance step
+    return { size, gx, gy, threshold: Math.max(this.MIN_EDGE, 2.2 * mean) * 4 };
+  },
+
+  // Share of the ellipse (the part inside the frame) where an edge runs along it.
+  score(e, p, cs, sn) {
+    const size = e.size, ca = Math.cos(p[4]), sa = Math.sin(p[4]);
+    let inside = 0, hits = 0;
+    for (let k = 0; k < cs.length; k++) {
+      const lx = p[2] * cs[k], ly = p[3] * sn[k];
+      const px = p[0] + lx * ca - ly * sa, py = p[1] + lx * sa + ly * ca;
+      if (px < 1.5 || py < 1.5 || px > size - 2.5 || py > size - 2.5) continue;
+      inside++;
+      const ux = cs[k] / p[2], uy = sn[k] / p[3];
+      let nx = ux * ca - uy * sa, ny = ux * sa + uy * ca;
+      const n = Math.hypot(nx, ny);
+      nx /= n; ny /= n;
+      for (let o = -1; o <= 1; o++) {
+        const x = Math.min(size - 2, Math.max(1, Math.round(px + nx * o)));
+        const y = Math.min(size - 2, Math.max(1, Math.round(py + ny * o)));
+        const i = y * size + x;
+        const along = Math.abs(e.gx[i] * nx + e.gy[i] * ny);
+        // A strong edge that runs along the ellipse: its gradient points across it.
+        if (along >= e.threshold && along >= this.ALIGNED * Math.hypot(e.gx[i], e.gy[i])) { hits++; break; }
+      }
+    }
+    return inside < this.MIN_INSIDE * cs.length ? 0 : hits / inside;
+  },
+
+  // Mean strength of the edges along the ellipse; the root keeps one very bright spot from winning.
+  strength(e, p, cs, sn) {
+    const size = e.size, ca = Math.cos(p[4]), sa = Math.sin(p[4]);
+    let total = 0, n = 0;
+    for (let k = 0; k < cs.length; k++) {
+      const lx = p[2] * cs[k], ly = p[3] * sn[k];
+      const px = p[0] + lx * ca - ly * sa, py = p[1] + lx * sa + ly * ca;
+      if (px < 1.5 || py < 1.5 || px > size - 2.5 || py > size - 2.5) continue;
+      n++;
+      const ux = cs[k] / p[2], uy = sn[k] / p[3];
+      let nx = ux * ca - uy * sa, ny = ux * sa + uy * ca;
+      const len = Math.hypot(nx, ny);
+      nx /= len; ny /= len;
+      const i = Math.round(py) * size + Math.round(px);
+      total += Math.sqrt(Math.abs(e.gx[i] * nx + e.gy[i] * ny) / e.threshold);
+    }
+    return n ? total / n : 0;
+  },
+
+  // Slide the ellipse to where the edges are strongest. A wide rail has an edge on each side and either
+  // fits, so the result may sit anywhere within the rail's width.
+  refine(e, start) {
+    const N = this.REFINE_SAMPLES;
+    const cs = Float32Array.from({ length: N }, (_, i) => Math.cos(2 * Math.PI * i / N));
+    const sn = Float32Array.from({ length: N }, (_, i) => Math.sin(2 * Math.PI * i / N));
+    let p = start.slice(), best = this.strength(e, p, cs, sn);
+    for (const [step, turn] of [[4, 0.14], [3, 0.10], [2, 0.07], [1, 0.035]]) {
+      for (let round = 0; round < 12; round++) {
+        let improved = false;
+        for (let k = 0; k < 5; k++) for (const sign of [-1, 1]) {
+          const q = p.slice();
+          q[k] += sign * (k === 4 ? turn : step);
+          if (q[2] < 4 || q[3] < 4) continue;
+          const v = this.strength(e, q, cs, sn);
+          if (v > best + 1e-4) { best = v; p = q; improved = true; }
+        }
+        if (!improved) break;
+      }
+    }
+    return p;
+  },
+};
+
+// Movement is looked for inside `watched`: the rectangle `area`, or the inside of the rail (an arena), on
+// size x size luminance snapshots of the whole frame. With an arena the two halves are followed separately,
+// one blader on each. `moves` has every movement in the order it was seen; `first` marks the launch of a side.
+class LaunchDetector {
+  constructor(size, watched, sensitivity = 50) {
+    this.size = size;
+    const arena = Arena.is(watched);
+    const inside = (x, y) => arena
+      ? Arena.contains(watched, x, y)
+      : x >= (1 - AREA.WIDTH) / 2 && x <= (1 + AREA.WIDTH) / 2 && y >= watched.top && y <= watched.bottom;
+    this.tracks = (arena ? ["left", "right"] : ["any"]).map(side => {
+      const mask = new Uint8Array(size * size);
+      let count = 0;
+      for (let i = 0; i < size * size; i++) {
+        const x = (i % size + 0.5) / size, y = (Math.floor(i / size) + 0.5) / size;
+        if (inside(x, y) && (side === "any" || (side === "left") === (x < Arena.SPLIT))) { mask[i] = 1; count++; }
+      }
+      return { side, mask, watched: count, candidate: -1, lastMotion: null, events: [], onset: null };
+    });
     this.minChanged = Math.floor(Sensitivity.minFrameFraction(sensitivity) * size * size);
     this.pixelDelta = Sensitivity.pixelDelta(sensitivity);
     this.previous = null;
-    this.candidate = -1;
-    this.lastMotion = null;
-    this.events = []; // start time of every movement, the launch first
+    this.moves = [];
   }
+  get events() { return this.moves.map(m => m.time); }
   add(luma, timeMs) {
     const before = this.previous;
     this.previous = Uint8Array.from(luma);
     if (!before) return;
-    let changed = 0;
-    for (let i = 0; i < luma.length; i++) {
-      if (this.mask[i] && Math.abs(luma[i] - before[i]) > this.pixelDelta) changed++;
-    }
-    if (changed >= this.minChanged && changed <= this.watched * 0.65) {
-      if (this.candidate < 0) this.candidate = timeMs;
-      else {
-        if (this.lastMotion === null || this.candidate - this.lastMotion >= 800) this.events.push(this.candidate);
-        this.lastMotion = timeMs;
+    for (const t of this.tracks) {
+      let changed = 0;
+      for (let i = 0; i < luma.length; i++) {
+        if (t.mask[i] && Math.abs(luma[i] - before[i]) > this.pixelDelta) changed++;
       }
-    } else this.candidate = -1;
+      if (changed >= this.minChanged && changed <= t.watched * 0.65) {
+        if (t.candidate < 0) t.candidate = timeMs;
+        else {
+          if (t.lastMotion === null || t.candidate - t.lastMotion >= 800) {
+            this.moves.push({ time: t.candidate, side: t.side, first: !t.events.length });
+            t.events.push(t.candidate);
+          }
+          if (t.onset === null) t.onset = t.candidate;
+          t.lastMotion = timeMs;
+        }
+      } else t.candidate = -1;
+    }
   }
 }
 
@@ -87,4 +277,4 @@ function countdownWav(durationSec, startMs, rate = 22050) {
   return buf;
 }
 
-if (typeof module !== "undefined") module.exports = { AREA, AREA_PRESETS, Sensitivity, LaunchDetector, judgeLaunch, countdownWav };
+if (typeof module !== "undefined") module.exports = { AREA, AREA_PRESETS, Sensitivity, Arena, ArenaDetector, LaunchDetector, judgeLaunch, countdownWav };

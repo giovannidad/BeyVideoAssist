@@ -125,6 +125,18 @@
     <string name="area_confirm">Conferma</string>
     <string name="area_cancel">Annulla</string>
     <string name="assisted_preparing">Preparo la voce…</string>
+    <string name="arena_find">Rileva la rail</string>
+    <string name="arena_remove">Rail rilevata ✕ (tocca per rimuovere)</string>
+    <string name="arena_searching">Cerco la rail…</string>
+    <string name="arena_not_found">Rail non trovata. Inquadra tutta l\'arena, oppure usa il rettangolo.</string>
+    <string name="framing_good">✓ Posizione ottima: arena intera e al centro. Ogni blader ha una metà dello schermo</string>
+    <string name="framing_cut_off">L\'arena esce dall\'inquadratura: allontanati finché si vede tutta la rail</string>
+    <string name="framing_too_small">L\'arena è troppo piccola: avvicinati finché occupa quasi tutta la larghezza</string>
+    <string name="framing_off_centre">L\'arena non è al centro: sposta il telefono per centrarla, le metà sono quelle dello schermo</string>
+    <string name="framing_tilted">L\'arena è storta: tieni il telefono dritto e metti i blader a sinistra e a destra dello schermo</string>
+    <string name="framing_too_flat">Troppo basso: alza il telefono per vedere l\'arena più dall\'alto</string>
+    <string name="side_left">Sinistra</string>
+    <string name="side_right">Destra</string>
     <string name="launch_early">Partenza anticipata!</string>
     <string name="launch_late">Partenza in ritardo!</string>
     <string-array name="countdown_words">
@@ -133,6 +145,11 @@
         <item>1</item>
         <item>Pronti</item>
         <item>Lancio!</item>
+    </string-array>
+    <string-array name="whats_new_1_3_0">
+        <item>Rileva la rail: l\'app trova l\'arena nell\'inquadratura, anche se è ruotata, e osserva solo l\'interno, così mani e lanciatore fuori non contano.</item>
+        <item>Ogni blader ha una metà dello schermo. Un lancio anticipato o in ritardo illumina di rosso quella metà, e i segnalibri dicono se era la sinistra o la destra. Ogni metà è giudicata per conto suo.</item>
+        <item>L\'app ti dice se il telefono non è nella posizione migliore, oppure che lo è: arena intera, al centro, telefono dritto.</item>
     </string-array>
     <string-array name="whats_new_1_2_0">
         <item>Nuova guida all\'uso: menu ⋮, Guida. Spiega la modalità assistita e cosa vogliono dire i colori dei segnalibri, e funziona anche offline.</item>

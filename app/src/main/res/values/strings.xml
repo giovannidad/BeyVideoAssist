@@ -126,6 +126,18 @@
     <string name="area_confirm">Confirm</string>
     <string name="area_cancel">Cancel</string>
     <string name="assisted_preparing">Preparing the voice…</string>
+    <string name="arena_find">Detect the rail</string>
+    <string name="arena_remove">Rail detected ✕ (tap to remove)</string>
+    <string name="arena_searching">Looking for the rail…</string>
+    <string name="arena_not_found">Rail not found. Frame the whole stadium, or use the rectangle.</string>
+    <string name="framing_good">✓ Great position: whole arena, in the middle. Each blader has one half of the screen</string>
+    <string name="framing_cut_off">The arena is cut off by the edge: step back until the whole rail is in view</string>
+    <string name="framing_too_small">The arena is too small: get closer until it fills most of the width</string>
+    <string name="framing_off_centre">The arena is off centre: move the phone to put it in the middle, the halves are those of the screen</string>
+    <string name="framing_tilted">The arena is crooked: hold the phone upright and put the bladers left and right of the screen</string>
+    <string name="framing_too_flat">Too low: raise the phone to see the arena more from above</string>
+    <string name="side_left">Left</string>
+    <string name="side_right">Right</string>
     <string name="launch_early">Early launch!</string>
     <string name="launch_late">Late launch!</string>
     <string-array name="countdown_words">
@@ -134,6 +146,11 @@
         <item>1</item>
         <item>Ready</item>
         <item>Launch!</item>
+    </string-array>
+    <string-array name="whats_new_1_3_0">
+        <item>Detect the rail: the app finds the arena in the frame, even if it is turned, and watches only the inside of it, so hands and the launcher outside do not count.</item>
+        <item>Each blader has one half of the screen. An early or late launch lights up that half in red, and the bookmarks say whether it was the left or the right. Each half is judged on its own.</item>
+        <item>The app tells you if the phone is not in the best position, or that it is: whole arena in view, in the middle, upright.</item>
     </string-array>
     <string-array name="whats_new_1_2_0">
         <item>New user guide: ⋮ menu, Guide. It explains assisted mode and what the bookmark colors mean, and works offline.</item>

@@ -82,9 +82,17 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 // Shown once after an update. Add the new version on top at every release of the web app.
 const NEWS = [
+  { version: "1.3.0", it: [
+    "Rileva la rail: l'app trova l'arena nell'inquadratura, anche se è ruotata, e osserva solo l'interno, così mani e lanciatore fuori non contano.",
+    "Ogni blader ha una metà dello schermo. Un lancio anticipato o in ritardo illumina di rosso quella metà, e i segnalibri dicono se era la sinistra o la destra. Ogni metà è giudicata per conto suo.",
+    "L'app ti dice se il telefono non è nella posizione migliore, oppure che lo è: arena intera, al centro, telefono dritto."],
+    en: [
+    "Detect the rail: the app finds the arena in the frame, even if it is turned, and watches only the inside of it, so hands and the launcher outside do not count.",
+    "Each blader has one half of the screen. An early or late launch lights up that half in red, and the bookmarks say whether it was the left or the right. Each half is judged on its own.",
+    "The app tells you if the phone is not in the best position, or that it is: whole arena in view, in the middle, upright."] },
   { version: "1.2.0", it: ["Nuova guida all'uso: menu ⋮, Guida. Spiega la modalità assistita e cosa vogliono dire i colori dei segnalibri, e funziona anche offline."],
     en: ["New user guide: ⋮ menu, Guide. It explains assisted mode and what the bookmark colors mean, and works offline."] },
   { version: "1.1.0", it: ["Nei video assistiti c'è la scritta LANCIO sopra la barra del video, con due tacche sulla barra dall'inizio alla fine della parola."],

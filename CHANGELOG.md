@@ -5,6 +5,18 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [1.3.0] — 2026-12-21
+- **Detect the rail.** The app finds the arena's rail in the frame, even when it is turned, and watches only the inside of it: hands and the launcher outside the arena no longer count. If the rail is not found, the rectangle stays.
+  · *Rileva la rail. L'app trova la rail dell'arena nell'inquadratura, anche ruotata, e osserva solo l'interno: mani e lanciatore fuori dall'arena non contano più. Se la rail non viene trovata resta il rettangolo.*
+- **One half of the screen for each blader.** An early or late launch lights up in red the half concerned, with "Left" or "Right"; each half is judged on its own, and the bookmarks carry an L or R (S or D in Italian). The halves are those of the screen, whatever the arena's position.
+  · *Una metà dello schermo per ogni blader. Un lancio anticipato o in ritardo illumina di rosso la metà interessata, con «Sinistra» o «Destra»; ogni metà è giudicata per conto suo e i segnalibri portano una S o una D. Le metà sono quelle dello schermo, qualunque sia la posizione dell'arena.*
+- **Best position.** After the detection the app says whether the phone is well placed (whole arena in view, big enough, in the middle, upright, seen from a little above) or what to correct. The phone is always held upright.
+  · *Posizione ottima. Dopo il rilevamento l'app dice se il telefono è ben posizionato (arena intera, abbastanza grande, al centro, dritto, vista un po' dall'alto) o cosa correggere. Il telefono si tiene sempre in verticale.*
+- The user guide explains it all (Android and web app).
+  · *La guida spiega tutto (Android e web app).*
+- Detection is tested on synthetic pictures only, not yet on real arenas; on busy backgrounds it may find nothing, and then the rectangle stays.
+  · *Il rilevamento è provato solo su immagini sintetiche, non ancora su arene reali; con sfondi molto affollati può non trovare nulla, e allora resta il rettangolo.*
+
 ## [1.2.0] — 2026-12-16
 - User guide in Italian and English, in the ⋮ menu of the Android app and of the web app, available offline.
   · *Guida all'uso in italiano e inglese, nel menu ⋮ dell'app Android e della web app, disponibile anche offline.*

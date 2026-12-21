@@ -34,6 +34,7 @@ import com.beyvideoassist.assist.AudioChoice
 import com.beyvideoassist.assist.Bookmark
 import com.beyvideoassist.assist.BookmarkKind
 import com.beyvideoassist.assist.RecordingInfo
+import com.beyvideoassist.assist.Side
 import com.beyvideoassist.player.AudioRender
 import kotlin.math.abs
 import android.net.Uri
@@ -550,6 +551,9 @@ private fun LaunchBar(launch: LongRange, durationMs: Long, positionMs: Long) {
 private fun BookmarkBar(bookmarks: List<Bookmark>, durationMs: Long, positionMs: Long, onClick: (Bookmark) -> Unit) {
     val description = stringResource(R.string.bookmarks)
     val current by rememberUpdatedState(onClick)
+    val measurer = rememberTextMeasurer()
+    val leftName = stringResource(R.string.side_left)
+    val rightName = stringResource(R.string.side_right)
     // Same horizontal extent as the slider's track: its padding plus half the thumb.
     val inset = 14.dp
     Canvas(
@@ -568,6 +572,7 @@ private fun BookmarkBar(bookmarks: List<Bookmark>, durationMs: Long, positionMs:
         if (durationMs <= 0) return@Canvas
         val left = inset.toPx()
         val width = size.width - 2 * left
+        var labels = 0 // bookmarks of both sides can be at the same moment: stack their names
         for (b in bookmarks) {
             val x = left + width * b.timeMs.coerceAtMost(durationMs) / durationMs
             val color = when (b.kind) {
@@ -581,6 +586,13 @@ private fun BookmarkBar(bookmarks: List<Bookmark>, durationMs: Long, positionMs:
             drawLine(color, head, Offset(x, size.height), 2.5.dp.toPx())
             drawCircle(color, r, head)
             drawCircle(Color.White, r * 0.38f, head)
+            // The blader's side, next to the pin the video is on.
+            val side = when (b.side) { Side.LEFT -> leftName; Side.RIGHT -> rightName; Side.ANY -> null }
+            if (active && side != null) {
+                val text = measurer.measure(side, TextStyle(color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                val at = if (x + r + 4.dp.toPx() + text.size.width > size.width) x - r - 4.dp.toPx() - text.size.width else x + r + 4.dp.toPx()
+                drawText(text, topLeft = Offset(at, 1.dp.toPx() + labels++ * text.size.height))
+            }
         }
     }
 }
