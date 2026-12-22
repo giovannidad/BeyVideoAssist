@@ -58,6 +58,10 @@ The bookmarks above the bar show where the app saw movement. Tap one to jump the
 
 The app is an aid for the referee: the decision is still theirs.
 
+## Trails of the tops
+
+While you record, the app follows what moves in the arena (in every mode). When the video ends it draws a still **image of the arena with the path of each top**, each in a different colour: a ring marks where a path starts, a dot where it ends. When you start the **next recording** the app shows the image and asks whether to **save it to the gallery**. Hands and the launcher are bigger than a top and are skipped, but reflections or a top that stops may give extra or broken paths.
+
 ## Settings
 
 They are all in the three-dot menu.

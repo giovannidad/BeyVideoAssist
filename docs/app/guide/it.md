@@ -58,6 +58,10 @@ I segnalibri sopra la barra indicano dove l'app ha visto del movimento. Toccane 
 
 L'app è un aiuto per l'arbitro: la decisione resta sua.
 
+## Le tracce delle trottole
+
+Mentre registri, l'app segue ciò che si muove nell'arena (in ogni modalità). Quando il video finisce disegna un'**immagine statica dell'arena con il percorso di ogni trottola**, ognuno di un colore diverso: un anello segna dove parte il percorso, un punto dove finisce. Quando avvii la **registrazione successiva** l'app mostra l'immagine e chiede se **salvarla in galleria**. Mani e lanciatore sono più grandi di una trottola e vengono ignorati, ma riflessi o una trottola che si ferma possono dare percorsi in più o interrotti.
+
 ## Impostazioni
 
 Sono tutte nel menu con i tre puntini.

@@ -27,6 +27,10 @@
     <string name="video_error">Could not play the video</string>
     <string name="photo">Frame photo</string>
     <string name="photo_saved">Photo saved to Pictures/BeyVideoAssist</string>
+    <string name="trails_title">Save the trails?</string>
+    <string name="trails_text">The paths of the tops in the last video are ready. Save the picture to the gallery?</string>
+    <string name="trails_save">Save</string>
+    <string name="trails_discard">Don\'t save</string>
     <string name="photo_failed">Could not save the photo</string>
     <string name="menu">Menu</string>
     <string name="back">Back</string>
@@ -146,6 +150,10 @@
         <item>1</item>
         <item>Ready</item>
         <item>Launch!</item>
+    </string-array>
+    <string-array name="whats_new_1_4_0">
+        <item>At the end of each video the app draws an image of the arena with the path of each top, every path in a different colour.</item>
+        <item>When you start a new recording it asks whether to save that image to the gallery.</item>
     </string-array>
     <string-array name="whats_new_1_3_1">
         <item>The rail is now found by its green colour, which works much better on real arenas (tested on videos of real matches). If there is no green rail, the app still looks for the shape.</item>

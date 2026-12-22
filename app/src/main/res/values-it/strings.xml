@@ -26,6 +26,10 @@
     <string name="video_error">Impossibile riprodurre il video</string>
     <string name="photo">Foto del fotogramma</string>
     <string name="photo_saved">Foto salvata in Pictures/BeyVideoAssist</string>
+    <string name="trails_title">Salvare le tracce?</string>
+    <string name="trails_text">I percorsi delle trottole nell\'ultimo video sono pronti. Salvare l\'immagine in galleria?</string>
+    <string name="trails_save">Salva</string>
+    <string name="trails_discard">Non salvare</string>
     <string name="photo_failed">Impossibile salvare la foto</string>
     <string name="menu">Menu</string>
     <string name="back">Indietro</string>
@@ -145,6 +149,10 @@
         <item>1</item>
         <item>Pronti</item>
         <item>Lancio!</item>
+    </string-array>
+    <string-array name="whats_new_1_4_0">
+        <item>Al termine di ogni video l\'app disegna un\'immagine dell\'arena con il percorso di ogni trottola, ognuno di un colore diverso.</item>
+        <item>Quando avvii una nuova registrazione ti chiede se salvare l\'immagine in galleria.</item>
     </string-array>
     <string-array name="whats_new_1_3_1">
         <item>La rail ora si trova dal suo colore verde, e funziona molto meglio sulle arene vere (provata su video di incontri reali). Se non c\'è una rail verde, l\'app cerca ancora la forma.</item>

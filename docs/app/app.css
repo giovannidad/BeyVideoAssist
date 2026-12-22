@@ -148,6 +148,7 @@ a.big { text-decoration: none; }
 .menu-item.setting small { color: var(--muted); font-size: 13px; }
 .modal { position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 16px; }
 .modal .save-card { max-height: 100%; overflow-y: auto; }
+#trailsView canvas { max-width: 100%; max-height: 52vh; border-radius: 8px; display: block; margin: 0 auto; }
 #pickerList { display: flex; flex-direction: column; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 13px 4px; text-align: left; font-weight: 400; border-radius: 10px; }
 .pick::before { content: ""; width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--muted); }

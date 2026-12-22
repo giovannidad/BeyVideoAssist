@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [1.4.0] — 2026-12-22
+- **Trails of the tops.** While recording, the app follows what moves in the arena. At the end it draws a still image of the arena with the path of each top (up to four), every path in a different colour, with a ring where it starts and a dot where it ends.
+  · *Tracce delle trottole. Durante la registrazione l'app segue ciò che si muove nell'arena. Alla fine disegna un'immagine statica dell'arena con il percorso di ogni trottola (fino a quattro), ognuno di un colore diverso, con un anello dove parte e un punto dove finisce.*
+- When you start a new recording the app asks whether to save that image to the gallery. It works in every mode, assisted or not.
+  · *Quando avvii una nuova registrazione l'app chiede se salvare l'immagine in galleria. Funziona in ogni modalità, assistita o no.*
+- Tried on synthetic scenes only, not yet on real matches: hands, reflections and tops that stop may give extra or broken paths.
+  · *Provato solo su scene sintetiche, non ancora su incontri veri: mani, riflessi e trottole che si fermano possono dare percorsi in più o interrotti.*
+
 ## [1.3.1] — 2026-12-21
 - **The rail is found by its green colour.** Tested on four videos of real matches, a green rail is found in most frames; without a green rail the shape search of 1.3.0 is used. A rail that is mostly out of the frame is not found, and the app says so.
   · *La rail si trova dal suo colore verde. Provato su quattro video di incontri reali, una rail verde è trovata nella maggior parte dei fotogrammi; senza rail verde si usa la ricerca per forma della 1.3.0. Una rail in gran parte fuori inquadratura non viene trovata, e l'app lo dice.*

@@ -81,6 +81,11 @@ const features = (() => {
   // The rail found in the frame. While it is set, the inside of the rail is watched instead of the rectangle.
   let arena = null, arenaSearch = 0; // 0 = nothing to say, 1 = looking, 2 = nothing found
   const watched = () => arena || area();
+  // The same as a function of a point, for the paths.
+  const watchedTest = () => {
+    const w = watched();
+    return Arena.is(w) ? (x, y) => Arena.contains(w, x, y) : (x, y) => x >= (1 - AREA.WIDTH) / 2 && x <= (1 + AREA.WIDTH) / 2 && y >= w.top && y <= w.bottom;
+  };
   const sensitivity = () => (cfg.tol === 3 ? cfg.sensitivity : TOLERANCE_PRESETS[cfg.tol]);
   const tolValue = () => (cfg.tol === 3 ? `${T.tolCustom} (${cfg.sensitivity})` : T.tols[cfg.tol]);
   const durLabel = s => (s < 120 ? `${s} s` : `${s / 60} min`);
@@ -280,6 +285,71 @@ const features = (() => {
     layoutOverlay();
   });
   for (const ev of ["pointerup", "pointercancel"]) $("#camOverlay").addEventListener(ev, () => { drag = null; });
+
+  /* ------------- paths of the tops */
+
+  const TRAIL_SNAP = 128, TRAIL_EVERY_MS = 60, TRAIL_SETTLE_MS = 500, TRAIL_WIDTH = 540;
+  let follow = null;       // the paths being followed while recording
+  let pendingTrails = null; // the picture of the last video's paths, until the user says whether to save it
+
+  function beginTrails() {
+    endTrailLoop();
+    const t0 = performance.now();
+    const f = follow = { tracker: new TrailTracker(TRAIL_SNAP, cfg.assisted ? watchedTest() : EVERYWHERE), background: null, arena };
+    const canvas = el("canvas", { width: TRAIL_SNAP, height: TRAIL_SNAP });
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const luma = new Uint8Array(TRAIL_SNAP * TRAIL_SNAP);
+    f.loop = setInterval(() => {
+      const now = performance.now() - t0;
+      if (now < TRAIL_SETTLE_MS || !preview.videoWidth) return;
+      if (!f.background) {
+        const b = el("canvas", { width: TRAIL_WIDTH, height: Math.round(TRAIL_WIDTH * preview.videoHeight / preview.videoWidth) });
+        b.getContext("2d").drawImage(preview, 0, 0, b.width, b.height);
+        f.background = b;
+      }
+      ctx.drawImage(preview, 0, 0, TRAIL_SNAP, TRAIL_SNAP);
+      const px = ctx.getImageData(0, 0, TRAIL_SNAP, TRAIL_SNAP).data;
+      for (let i = 0, j = 0; i < luma.length; i++, j += 4) luma[i] = (px[j] * 3 + px[j + 1] * 6 + px[j + 2]) / 10;
+      f.tracker.add(luma, now);
+    }, TRAIL_EVERY_MS);
+  }
+
+  function endTrailLoop() { if (follow) clearInterval(follow.loop); }
+
+  // The recording is over: draw the paths. They wait for the user's answer until the next recording.
+  function endTrails() {
+    const f = follow;
+    follow = null;
+    if (!f) return;
+    clearInterval(f.loop);
+    const trails = f.tracker.trails();
+    if (!f.background || !trails.length) return;
+    pendingTrails = { canvas: renderTrails(f.background, trails, f.arena), name: newFileName("jpg").replace("BeyVideo_", "BeyTrails_") };
+  }
+
+  // Before a new recording: save the last paths to the gallery, or not. True if there is nothing to ask.
+  function askTrails() {
+    if (!pendingTrails) return true;
+    const view = $("#trailsView");
+    view.replaceChildren(pendingTrails.canvas.cloneNode());
+    view.firstChild.getContext("2d").drawImage(pendingTrails.canvas, 0, 0);
+    $("#trailsAsk").hidden = false;
+    return false;
+  }
+  function answerTrails(save) {
+    const p = pendingTrails;
+    pendingTrails = null;
+    $("#trailsAsk").hidden = true;
+    const go = () => startRecording();
+    if (!save || !p) return go();
+    p.canvas.toBlob(blob => {
+      if (blob) saveToGallery(new File([blob], p.name, { type: "image/jpeg" }), "photo");
+      go();
+    }, "image/jpeg", 0.95);
+  }
+  $("#trailsSave").onclick = () => answerTrails(true);
+  $("#trailsDiscard").onclick = () => answerTrails(false);
+  $("#trailsAsk").addEventListener("click", e => { if (e.target.id === "trailsAsk") $("#trailsAsk").hidden = true; });
 
   /* ------------- assisted recording */
 
@@ -574,13 +644,16 @@ const features = (() => {
   return {
     applyFps,
     maxMs: () => cfg.seconds * 1000,
-    canRecord: () => !editing,
+    canRecord: () => !editing && askTrails(),
     recordingStarted(rec) {
       $("#camOptions").hidden = true;
+      beginTrails();
       if (cfg.assisted) beginAssisted(rec);
     },
-    recordingStopped: endAssisted,
+    recordingStopped() { endTrails(); return endAssisted(); },
     cameraClosed() {
+      endTrailLoop();
+      follow = null;
       endAssisted();
       editing = null;
       arena = null;

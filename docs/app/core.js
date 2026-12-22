@@ -418,4 +418,154 @@ function countdownWav(durationSec, startMs, rate = 22050) {
   return buf;
 }
 
-if (typeof module !== "undefined") module.exports = { AREA, AREA_PRESETS, Sensitivity, Arena, ArenaDetector, LaunchDetector, judgeLaunch, countdownWav };
+/* ------------- Paths of the tops */
+
+const EVERYWHERE = () => true;
+
+// Follows what moves in the arena and keeps the path of each top (same as TrailTracker on Android).
+class TrailTracker {
+  static DELTA = 24; static STEP = 12; static MIN_ACTIVE = 3; static FAST = 0.05; static SLOW = 0.004; static LIGHT_CHANGE = 0.35;
+  static MIN_AREA = 0.0004; static MAX_AREA = 0.06; static JOIN = 0.07; static MAX_BLOBS = 4;
+  static GATE = 0.15; static LOST_GATE = 0.25; static LIVE_MS = 500; static LOST_MS = 1500;
+  static MAX_LIVE = 2; static MAX_TRAILS = 8; static MIN_POINTS = 6; static MIN_LENGTH = 0.15; static MAX_SHOWN = 4;
+
+  // `inside(x, y)` says which points of the frame (fractions) are watched.
+  constructor(size, inside) {
+    this.size = size;
+    this.mask = new Uint8Array(size * size);
+    for (let i = 0; i < this.mask.length; i++) this.mask[i] = inside(((i % size) + 0.5) / size, (Math.floor(i / size) + 0.5) / size) ? 1 : 0;
+    this.watchedCount = this.mask.reduce((n, v) => n + v, 0);
+    this.background = null; this.previous = null;
+    this.all = [];
+  }
+
+  add(luma, timeMs) {
+    const T = TrailTracker, n = luma.length;
+    const before = this.previous;
+    this.previous = Uint8Array.from(luma);
+    if (!this.background || !before) { this.background = Float32Array.from(luma); return; }
+    // What differs from the background is a candidate; it counts only if part of it also changed since the last
+    // snapshot. What a top left behind (it was in the first picture, say) does not change: it fades away.
+    const bg = this.background, moving = new Uint8Array(n), changing = new Uint8Array(n);
+    let count = 0;
+    for (let i = 0; i < n; i++) {
+      if (!this.mask[i]) continue;
+      changing[i] = Math.abs(luma[i] - before[i]) > T.STEP ? 1 : 0;
+      if (Math.abs(luma[i] - bg[i]) > T.DELTA) { moving[i] = 1; count++; }
+    }
+    if (!this.watchedCount || count > T.LIGHT_CHANGE * this.watchedCount) { for (let i = 0; i < n; i++) bg[i] = luma[i]; return; }
+    for (let i = 0; i < n; i++) bg[i] += (luma[i] - bg[i]) * (moving[i] ? T.SLOW : T.FAST);
+    this.follow(this.blobs(moving, changing), timeMs);
+  }
+
+  blobs(moving, changing) {
+    const T = TrailTracker, size = this.size, seen = new Uint8Array(moving.length), stack = new Int32Array(moving.length), found = [];
+    for (let start = 0; start < moving.length; start++) {
+      if (!moving[start] || seen[start]) continue;
+      let top = 0, area = 0, active = 0, sx = 0, sy = 0;
+      stack[top++] = start; seen[start] = 1;
+      while (top > 0) {
+        const i = stack[--top], x = i % size, y = Math.floor(i / size);
+        area++; sx += x; sy += y;
+        if (changing[i]) active++;
+        if (x > 0 && moving[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; stack[top++] = i - 1; }
+        if (x < size - 1 && moving[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; stack[top++] = i + 1; }
+        if (y > 0 && moving[i - size] && !seen[i - size]) { seen[i - size] = 1; stack[top++] = i - size; }
+        if (y < size - 1 && moving[i + size] && !seen[i + size]) { seen[i + size] = 1; stack[top++] = i + size; }
+      }
+      if (active >= T.MIN_ACTIVE) found.push({ x: (sx / area + 0.5) / size, y: (sy / area + 0.5) / size, area });
+    }
+    const merged = [];
+    for (const b of found.sort((a, c) => c.area - a.area)) {
+      const near = merged.find(m => Math.hypot(m.x - b.x, m.y - b.y) < T.JOIN);
+      if (!near) merged.push(b);
+      else {
+        const total = near.area + b.area;
+        near.x = (near.x * near.area + b.x * b.area) / total;
+        near.y = (near.y * near.area + b.y * b.area) / total;
+        near.area = total;
+      }
+    }
+    const min = T.MIN_AREA * size * size, max = T.MAX_AREA * size * size;
+    return merged.filter(b => b.area >= min && b.area <= max).slice(0, T.MAX_BLOBS);
+  }
+
+  follow(blobs, time) {
+    const T = TrailTracker, pairs = [];
+    for (const b of blobs) for (const t of this.all) {
+      const last = t.points[t.points.length - 1], gap = time - last.time;
+      const limit = gap <= T.LIVE_MS ? T.GATE : gap <= T.LOST_MS ? T.LOST_GATE : -1;
+      if (limit < 0) continue;
+      const d = Math.hypot(b.x - last.x, b.y - last.y);
+      if (d <= limit) pairs.push({ b, t, d });
+    }
+    const usedB = new Set(), usedT = new Set();
+    for (const p of pairs.sort((a, c) => a.d - c.d)) {
+      if (usedB.has(p.b) || usedT.has(p.t)) continue;
+      usedB.add(p.b); usedT.add(p.t);
+      p.t.points.push({ time, x: p.b.x, y: p.b.y });
+    }
+    for (const b of blobs) {
+      if (usedB.has(b)) continue;
+      const live = this.all.filter(t => time - t.points[t.points.length - 1].time <= T.LIVE_MS).length;
+      if (live >= T.MAX_LIVE || this.all.length >= T.MAX_TRAILS) continue;
+      this.all.push({ points: [{ time, x: b.x, y: b.y }] });
+    }
+  }
+
+  static length(trail) {
+    let sum = 0;
+    for (let i = 1; i < trail.points.length; i++) sum += Math.hypot(trail.points[i].x - trail.points[i - 1].x, trail.points[i].y - trail.points[i - 1].y);
+    return sum;
+  }
+
+  // The paths worth showing: long enough to be a top and not a flicker, the longest few, in order of appearance.
+  trails() {
+    const T = TrailTracker;
+    return this.all.filter(t => t.points.length >= T.MIN_POINTS && T.length(t) >= T.MIN_LENGTH)
+      .sort((a, b) => T.length(b) - T.length(a)).slice(0, T.MAX_SHOWN)
+      .sort((a, b) => a.points[0].time - b.points[0].time);
+  }
+}
+
+// Easy to tell apart from each other and from the arena.
+const TRAIL_COLORS = ["#FF5252", "#40C4FF", "#FFEB3B", "#E040FB"];
+
+// Draws the paths over a picture of the arena; returns a canvas.
+function renderTrails(background, trails, arena) {
+  const w = background.width, h = background.height, out = document.createElement("canvas");
+  out.width = w; out.height = h;
+  const c = out.getContext("2d");
+  c.drawImage(background, 0, 0);
+  const line = w * 0.012;
+  c.lineCap = c.lineJoin = "round";
+  if (arena) {
+    c.beginPath();
+    for (let i = 0; i <= 72; i++) {
+      const p = Arena.point(arena, 2 * Math.PI * i / 72);
+      if (i === 0) c.moveTo(p[0] * w, p[1] * h); else c.lineTo(p[0] * w, p[1] * h);
+    }
+    c.closePath();
+    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = line * 0.4; c.stroke();
+  }
+  trails.forEach((trail, n) => {
+    const color = TRAIL_COLORS[n % TRAIL_COLORS.length], pts = trail.points;
+    const sm = pts.length < 3 ? pts : pts.map((_, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[i], d = pts[Math.min(pts.length - 1, i + 1)];
+      return { x: (a.x + b.x + d.x) / 3, y: (a.y + b.y + d.y) / 3 };
+    });
+    c.beginPath();
+    sm.forEach((p, i) => { if (i === 0) c.moveTo(p.x * w, p.y * h); else c.lineTo(p.x * w, p.y * h); });
+    c.strokeStyle = "rgba(0,0,0,.63)"; c.lineWidth = line * 1.8; c.stroke();
+    c.strokeStyle = color; c.lineWidth = line; c.stroke();
+    const first = sm[0], last = sm[sm.length - 1];
+    c.fillStyle = "#000"; c.beginPath(); c.arc(last.x * w, last.y * h, line * 2.4, 0, 7); c.fill();
+    c.fillStyle = color; c.beginPath(); c.arc(last.x * w, last.y * h, line * 1.8, 0, 7); c.fill();
+    c.beginPath(); c.arc(first.x * w, first.y * h, line * 2.4, 0, 7);
+    c.strokeStyle = "#000"; c.lineWidth = line * 0.8; c.stroke();
+    c.strokeStyle = color; c.lineWidth = line * 0.5; c.stroke();
+  });
+  return out;
+}
+
+if (typeof module !== "undefined") module.exports = { TrailTracker, EVERYWHERE, AREA, AREA_PRESETS, Sensitivity, Arena, ArenaDetector, LaunchDetector, judgeLaunch, countdownWav };

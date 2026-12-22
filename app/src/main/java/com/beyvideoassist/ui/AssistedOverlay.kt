@@ -281,7 +281,7 @@ internal suspend fun snapshotLuma(view: SurfaceView, size: Int): Snapshot? {
     return Snapshot(pixels, green)
 }
 
-private suspend fun copy(view: SurfaceView, into: Bitmap): Boolean = suspendCancellableCoroutine { cont ->
+internal suspend fun copy(view: SurfaceView, into: Bitmap): Boolean = suspendCancellableCoroutine { cont ->
     try {
         PixelCopy.request(view, into, { result ->
             if (cont.isActive) cont.resume(result == PixelCopy.SUCCESS)

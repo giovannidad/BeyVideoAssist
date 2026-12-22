@@ -21,6 +21,7 @@ const STR = {
     photo: "Foto del fotogramma", photoFail: "Impossibile creare la foto",
     savedGalleryVideo: "Video salvato in Download: lo trovi nella Galleria", savedGalleryPhoto: "Foto salvata in Download: la trovi nella Galleria",
     savedVideo: "Video salvato nei download", savedPhoto: "Foto salvata nei download",
+    trailsTitle: "Salvare le tracce?", trailsText: "I percorsi delle trottole nell'ultimo video sono pronti. Salvare l'immagine nella Galleria?", trailsSave: "Salva", trailsDiscard: "Non salvare",
     readyVideo: "Video pronto", readyPhoto: "Foto pronta", saveToPhotos: "Salva nelle Foto",
     menu: "Menu", whatsNew: "Novità", guide: "Guida", about: "Informazioni", sourceCode: "Codice sorgente su GitHub", webApp: "App web",
     aboutText: "App gratuita e open source per rivedere le battaglie al rallentatore. Il codice, le versioni Android e le segnalazioni sono sul repository GitHub.",
@@ -44,6 +45,7 @@ const STR = {
     photo: "Frame photo", photoFail: "Could not create the photo",
     savedGalleryVideo: "Video saved to Download: you'll find it in the Gallery", savedGalleryPhoto: "Photo saved to Download: you'll find it in the Gallery",
     savedVideo: "Video saved to downloads", savedPhoto: "Photo saved to downloads",
+    trailsTitle: "Save the trails?", trailsText: "The paths of the tops in the last video are ready. Save the picture to the Gallery?", trailsSave: "Save", trailsDiscard: "Don't save",
     readyVideo: "Video ready", readyPhoto: "Photo ready", saveToPhotos: "Save to Photos",
     menu: "Menu", whatsNew: "What's new", guide: "Guide", about: "About", sourceCode: "Source code on GitHub", webApp: "Web app",
     aboutText: "Free, open-source app to review battles in slow motion. Source code, Android releases and issues are on the GitHub repository.",
@@ -82,9 +84,15 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "1.3.1";
+const APP_VERSION = "1.4.0";
 // Shown once after an update. Add the new version on top at every release of the web app.
 const NEWS = [
+  { version: "1.4.0", it: [
+    "Al termine di ogni video l'app disegna un'immagine dell'arena con il percorso di ogni trottola, ognuno di un colore diverso.",
+    "Quando avvii una nuova registrazione ti chiede se salvare l'immagine nella Galleria."],
+    en: [
+    "At the end of each video the app draws an image of the arena with the path of each top, every path in a different colour.",
+    "When you start a new recording it asks whether to save that image to the Gallery."] },
   { version: "1.3.1", it: [
     "La rail ora si trova dal suo colore verde, e funziona molto meglio sulle arene vere (provata su video di incontri reali). Se non c'è una rail verde, l'app cerca ancora la forma.",
     "La ricerca non blocca più la pagina."],
