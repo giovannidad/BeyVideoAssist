@@ -5,6 +5,14 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [1.4.1] — 2026-12-23
+- **Timing.** The countdown starts 1.5 seconds after the record button is pressed; movement is watched from 0.8 seconds after the press (trails too). A movement before the "L" of "Launch" is an early start.
+  · *Tempi. Il conto alla rovescia parte 1,5 secondi dopo il tocco su registra; i movimenti sono controllati da 0,8 secondi dopo il tocco (anche per le tracce). Un movimento prima della «L» di «Lancio» è una partenza anticipata.*
+- **Trails** are optional (menu), never more than two, and shown at the end of the video in a box at the bottom right of the player, where you choose to save them or not. They are no longer asked about at the next recording.
+  · *Le tracce sono facoltative (menu), mai più di due, e compaiono a fine video in un riquadro in basso a destra nel player, dove scegli se salvarle. Non vengono più chieste alla registrazione successiva.*
+- **Sharing on social networks** always uses the ambient audio, whatever audio is chosen for playback.
+  · *La condivisione sui social usa sempre l'audio dell'ambiente, qualunque audio sia scelto per la riproduzione.*
+
 ## [1.4.0] — 2026-12-22
 - **Trails of the tops.** While recording, the app follows what moves in the arena. At the end it draws a still image of the arena with the path of each top (up to four), every path in a different colour, with a ring where it starts and a dot where it ends.
   · *Tracce delle trottole. Durante la registrazione l'app segue ciò che si muove nell'arena. Alla fine disegna un'immagine statica dell'arena con il percorso di ogni trottola (fino a quattro), ognuno di un colore diverso, con un anello dove parte e un punto dove finisce.*

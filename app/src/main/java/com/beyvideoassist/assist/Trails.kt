@@ -155,7 +155,8 @@ class TrailTracker(private val size: Int, watched: Watched) {
         const val MAX_TRAILS = 8
         const val MIN_POINTS = 6
         const val MIN_LENGTH = 0.15f
-        const val MAX_SHOWN = 4
+        /** There are two bladers: never more than two paths. */
+        const val MAX_SHOWN = 2
     }
 }
 

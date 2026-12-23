@@ -7,6 +7,7 @@ const features = (() => {
     assisted: "Modalità assistita", yes: "Sì", no: "No", on: "sì", off: "no",
     areaTitle: "Altezza dell'area controllata", areaChip: "Area", areas: ["Bassa", "Media", "Alta", "Personalizzata…"],
     tolTitle: "Tolleranza al movimento", tolChip: "Tolleranza", tols: ["Alta", "Media", "Bassa", "Personalizzata…"], tolCustom: "Personalizzata",
+    trailsOpt: "Tracce dei bey",
     audioTitle: "Audio dei video assistiti", audios: ["Solo conto alla rovescia", "Solo ambiente", "Conto + ambiente"],
     fpsTitle: "Fotogrammi al secondo", fpsAuto: "Il massimo disponibile", durTitle: "Durata massima",
     hint: "Punta il rettangolo sull'arena e tieni le mani fuori",
@@ -28,12 +29,12 @@ const features = (() => {
     }, sides: { left: "Sinistra", right: "Destra" }, sideLetters: { left: "S", right: "D" },
     bookmark: "Vai al movimento", preparing: "Preparo il video da condividere…", keepOpen: "Tieni aperta questa pagina.",
     shareReady: "Video pronto", shareOriginal: "Non riesco a convertire il video: condivido l'originale.",
-    shareAudioFail: "Non è stato possibile preparare il video con l'audio scelto, quindi non è stato condiviso. Per condividerlo così com'è stato registrato scegli «Solo ambiente».",
   });
   Object.assign(STR.en, {
     assisted: "Assisted mode", yes: "On", no: "Off", on: "on", off: "off",
     areaTitle: "Height of the watched area", areaChip: "Area", areas: ["Low", "Medium", "High", "Custom…"],
     tolTitle: "Motion tolerance", tolChip: "Tolerance", tols: ["High", "Medium", "Low", "Custom…"], tolCustom: "Custom",
+    trailsOpt: "Bey trails",
     audioTitle: "Audio of assisted videos", audios: ["Countdown only", "Ambient only", "Countdown + ambient"],
     fpsTitle: "Frames per second", fpsAuto: "The most available", durTitle: "Maximum length",
     hint: "Point the rectangle at the stadium and keep hands outside it",
@@ -55,13 +56,12 @@ const features = (() => {
     }, sides: { left: "Left", right: "Right" }, sideLetters: { left: "L", right: "R" },
     bookmark: "Go to the movement", preparing: "Preparing the video to share…", keepOpen: "Keep this page open.",
     shareReady: "Video ready", shareOriginal: "The video could not be converted: sharing the original.",
-    shareAudioFail: "The video could not be prepared with the chosen audio, so it was not shared. To share it as recorded, choose “Ambient only”.",
   });
 
   const DURATIONS = [10, 15, 30, 60, 120, 180];
   const FPS_CHOICES = [30, 60, 120, 240];
   const AUDIO = ["countdown", "ambient", "both"];
-  const defaults = { assisted: false, area: 2, customArea: AREA.centered(0.48), tol: 1, sensitivity: 50, audio: "countdown", fps: 0, seconds: 60 };
+  const defaults = { assisted: false, area: 2, customArea: AREA.centered(0.48), tol: 1, sensitivity: 50, audio: "countdown", fps: 0, seconds: 60, trails: true };
   let cfg = { ...defaults };
   try { cfg = { ...defaults, ...JSON.parse(localStorage.getItem("bvaSettings") || "{}") }; } catch { /* private mode */ }
   if (![0, 1, 2, 3].includes(cfg.area)) cfg.area = defaults.area;
@@ -114,6 +114,7 @@ const features = (() => {
         if (track) applyFps(track).then(camLabel);
       });
     },
+    trails: () => pick(T.trailsOpt, [T.no, T.yes], cfg.trails ? 1 : 0, i => set({ trails: i === 1 })),
     arena: () => { if (arena) { arena = null; refresh(); } else findArena(); },
     seconds: () => pick(T.durTitle, DURATIONS.map(durLabel), DURATIONS.indexOf(cfg.seconds), i => set({ seconds: DURATIONS[i] })),
   };
@@ -122,6 +123,7 @@ const features = (() => {
     ["area", () => T.areaTitle, () => T.areas[cfg.area]],
     ["tol", () => T.tolTitle, tolValue],
     ["audio", () => T.audioTitle, () => T.audios[AUDIO.indexOf(cfg.audio)]],
+    ["trails", () => T.trailsOpt, () => (cfg.trails ? T.yes : T.no)],
     ["fps", () => T.fpsTitle, () => (cfg.fps ? `${cfg.fps} fps` : T.fpsAuto)],
     ["seconds", () => T.durTitle, () => durLabel(cfg.seconds)],
   ];
@@ -288,12 +290,14 @@ const features = (() => {
 
   /* ------------- paths of the tops */
 
-  const TRAIL_SNAP = 128, TRAIL_EVERY_MS = 60, TRAIL_SETTLE_MS = 500, TRAIL_WIDTH = 540;
+  const TRAIL_SNAP = 128, TRAIL_EVERY_MS = 60, TRAIL_SETTLE_MS = 800, TRAIL_WIDTH = 540;
   let follow = null;       // the paths being followed while recording
-  let pendingTrails = null; // the picture of the last video's paths, until the user says whether to save it
+  let pendingTrails = null; // the picture of the paths of the video just recorded, until the player opens
+  let shownTrails = null;   // the picture on offer in the player
 
   function beginTrails() {
     endTrailLoop();
+    pendingTrails = null;
     const t0 = performance.now();
     const f = follow = { tracker: new TrailTracker(TRAIL_SNAP, cfg.assisted ? watchedTest() : EVERYWHERE), background: null, arena };
     const canvas = el("canvas", { width: TRAIL_SNAP, height: TRAIL_SNAP });
@@ -327,40 +331,38 @@ const features = (() => {
     pendingTrails = { canvas: renderTrails(f.background, trails, f.arena), name: newFileName("jpg").replace("BeyVideo_", "BeyTrails_") };
   }
 
-  // Before a new recording: save the last paths to the gallery, or not. True if there is nothing to ask.
-  function askTrails() {
-    if (!pendingTrails) return true;
-    const view = $("#trailsView");
-    view.replaceChildren(pendingTrails.canvas.cloneNode());
-    view.firstChild.getContext("2d").drawImage(pendingTrails.canvas, 0, 0);
-    $("#trailsAsk").hidden = false;
-    return false;
-  }
-  function answerTrails(save) {
-    const p = pendingTrails;
+  // The player offers the picture in a small box at the bottom right: save it to the gallery or not.
+  function offerTrails() {
+    shownTrails = pendingTrails;
     pendingTrails = null;
-    $("#trailsAsk").hidden = true;
-    const go = () => startRecording();
-    if (!save || !p) return go();
-    p.canvas.toBlob(blob => {
-      if (blob) saveToGallery(new File([blob], p.name, { type: "image/jpeg" }), "photo");
-      go();
-    }, "image/jpeg", 0.95);
+    const card = $("#trailsCard");
+    if (!shownTrails) { card.hidden = true; return; }
+    const view = $("#trailsView");
+    const c = shownTrails.canvas.cloneNode();
+    c.getContext("2d").drawImage(shownTrails.canvas, 0, 0);
+    view.replaceChildren(c);
+    card.hidden = false;
   }
-  $("#trailsSave").onclick = () => answerTrails(true);
-  $("#trailsDiscard").onclick = () => answerTrails(false);
-  $("#trailsAsk").addEventListener("click", e => { if (e.target.id === "trailsAsk") $("#trailsAsk").hidden = true; });
+  function closeTrails() { shownTrails = null; $("#trailsCard").hidden = true; }
+  $("#trailsSave").onclick = () => {
+    const p = shownTrails;
+    closeTrails();
+    p?.canvas.toBlob(blob => { if (blob) saveToGallery(new File([blob], p.name, { type: "image/jpeg" }), "photo"); }, "image/jpeg", 0.95);
+  };
+  $("#trailsDiscard").onclick = closeTrails;
 
   /* ------------- assisted recording */
 
-  const SNAP = 96, PREVIEW_LATENCY_MS = 60, FLIGHT_MS = 120, SETTLE_MS = 500;
+  const SNAP = 96, PREVIEW_LATENCY_MS = 60, FLIGHT_MS = 120;
+  // Movement is looked for from this long after the button is pressed; the countdown starts a little later.
+  const DETECT_AFTER_MS = 800, COUNTDOWN_AFTER_MS = 1500;
   let run = null;     // the assisted recording going on
   let audioCtx = null;
 
   function beginAssisted(rec) {
-    const t0 = performance.now();
+    const press = performance.now(), t0 = press + COUNTDOWN_AFTER_MS; // t0: the countdown starts
     const r = run = {
-      t0, recStart: t0, window: { start: 4000, end: 4600 }, bookmarks: [], verdict: null, timers: [], beeps: null,
+      t0, press, recStart: press, window: { start: 4000, end: 4600 }, bookmarks: [], verdict: null, timers: [], beeps: null,
       detector: new LaunchDetector(SNAP, watched(), sensitivity()),
     };
     rec.addEventListener("start", () => { r.recStart = performance.now(); }, { once: true });
@@ -390,39 +392,42 @@ const features = (() => {
       r.beeps = audioCtx.createBufferSource();
       r.beeps.buffer = buf;
       r.beeps.connect(audioCtx.destination);
-      r.beeps.start(0, Math.min(4, (performance.now() - t0) / 1000));
+      r.beeps.start(0, clamp((performance.now() - t0) / 1000, 0, 4));
     };
     try { audioCtx ||= new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch { audioCtx = null; }
     if (synth) {
       synth.cancel();
-      say(0); // inside the tap, as iOS requires
-      for (let i = 1; i < 5; i++) r.timers.push(setTimeout(() => say(i), i * 1000));
-      setTimeout(() => { if (!spoke) beep(); }, 900);
-    } else beep();
+      // A silent word inside the tap, as iOS requires; the real ones follow when the countdown starts.
+      const unlock = new SpeechSynthesisUtterance(" ");
+      unlock.volume = 0;
+      synth.speak(unlock);
+      for (let i = 0; i < 5; i++) r.timers.push(setTimeout(() => say(i), COUNTDOWN_AFTER_MS + i * 1000));
+      r.timers.push(setTimeout(() => { if (!spoke) beep(); }, COUNTDOWN_AFTER_MS + 900));
+    } else r.timers.push(setTimeout(beep, COUNTDOWN_AFTER_MS));
 
     const canvas = el("canvas", { width: SNAP, height: SNAP });
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const luma = new Uint8Array(SNAP * SNAP);
     r.loop = setInterval(() => {
-      const elapsed = performance.now() - t0;
+      const now = performance.now(), elapsed = now - t0, sincePress = now - press;
       const step = Math.floor(elapsed / 1000);
-      const word = step < 4 ? T.words[step] : elapsed < Math.max(r.window.end, 4600) + 900 ? T.words[4] : "";
+      const word = elapsed < 0 ? "" : step < 4 ? T.words[step] : elapsed < Math.max(r.window.end, 4600) + 900 ? T.words[4] : "";
       const big = $("#countWord");
       big.textContent = word;
       big.classList.toggle("long", word.length > 2);
-      if (elapsed < SETTLE_MS || !preview.videoWidth) return;
+      if (sincePress < DETECT_AFTER_MS || !preview.videoWidth) return;
       ctx.drawImage(preview, 0, 0, SNAP, SNAP);
       const px = ctx.getImageData(0, 0, SNAP, SNAP).data;
       for (let i = 0, j = 0; i < luma.length; i++, j += 4) luma[i] = (px[j] * 3 + px[j + 1] * 6 + px[j + 2]) / 10;
-      r.detector.add(luma, performance.now() - t0 - PREVIEW_LATENCY_MS - FLIGHT_MS);
+      r.detector.add(luma, sincePress - PREVIEW_LATENCY_MS - FLIGHT_MS); // from the press
       while (r.bookmarks.length < r.detector.moves.length) {
         const move = r.detector.moves[r.bookmarks.length];
         let kind = "motion";
         if (move.first) {
-          kind = judgeLaunch(move.time, r.window);
+          kind = judgeLaunch(move.time - COUNTDOWN_AFTER_MS, r.window);
           if (kind !== "onTime") showFoul(move.side, T[kind]);
         }
-        r.bookmarks.push({ at: t0 + move.time + FLIGHT_MS, kind, side: move.side });
+        r.bookmarks.push({ at: press + move.time + FLIGHT_MS, kind, side: move.side });
       }
     }, 33);
   }
@@ -476,6 +481,7 @@ const features = (() => {
 
   function playerReady(s) {
     playerClosed();
+    offerTrails();
     session = s;
     showLaunch(s);
     $("#audioChip").hidden = !session;
@@ -493,6 +499,7 @@ const features = (() => {
     applyAudio();
   }
   function playerClosed() {
+    closeTrails();
     if (beepTrack) { beepTrack.pause(); URL.revokeObjectURL(beepTrack.src); }
     beepTrack = null;
     session = null;
@@ -517,7 +524,7 @@ const features = (() => {
   setInterval(syncBeeps, 200);
   $("#audioChip").onclick = () => { pause(); settings.audio(); };
 
-  /* ------------- share: 1080x1920, 30 fps, with the chosen audio */
+  /* ------------- share: 1080x1920, 30 fps, with the ambient audio */
 
   let sharing = null;
 
@@ -609,7 +616,8 @@ const features = (() => {
   async function share() {
     if (!current.blob || sharing) return;
     pause();
-    const s = session, choice = cfg.audio, blob = current.blob;
+    // Social copies always keep the ambient audio, whatever is chosen for playback.
+    const s = session, choice = "ambient", blob = current.blob;
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     ctx.resume();
     sharing = new AbortController();
@@ -621,12 +629,8 @@ const features = (() => {
     } catch (e) {
       if (e.name !== "AbortError") {
         console.warn("social export failed", e);
-        // The original has the microphone's audio: never send it in place of another choice.
-        if (s && choice !== "ambient") toast(T.shareAudioFail);
-        else {
-          file = new File([blob], current.name, { type: blob.type || "video/mp4" });
-          if (e.message !== "audio") toast(T.shareOriginal);
-        }
+        file = new File([blob], current.name, { type: blob.type || "video/mp4" });
+        if (e.message !== "audio") toast(T.shareOriginal);
       }
     } finally {
       ctx.close();
@@ -644,10 +648,10 @@ const features = (() => {
   return {
     applyFps,
     maxMs: () => cfg.seconds * 1000,
-    canRecord: () => !editing && askTrails(),
+    canRecord: () => !editing,
     recordingStarted(rec) {
       $("#camOptions").hidden = true;
-      beginTrails();
+      if (cfg.trails) beginTrails();
       if (cfg.assisted) beginAssisted(rec);
     },
     recordingStopped() { endTrails(); return endAssisted(); },

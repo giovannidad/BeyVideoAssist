@@ -21,7 +21,7 @@ const STR = {
     photo: "Foto del fotogramma", photoFail: "Impossibile creare la foto",
     savedGalleryVideo: "Video salvato in Download: lo trovi nella Galleria", savedGalleryPhoto: "Foto salvata in Download: la trovi nella Galleria",
     savedVideo: "Video salvato nei download", savedPhoto: "Foto salvata nei download",
-    trailsTitle: "Salvare le tracce?", trailsText: "I percorsi delle trottole nell'ultimo video sono pronti. Salvare l'immagine nella Galleria?", trailsSave: "Salva", trailsDiscard: "Non salvare",
+    trailsTitle: "Salvare le tracce?", trailsSave: "Salva", trailsDiscard: "Non salvare",
     readyVideo: "Video pronto", readyPhoto: "Foto pronta", saveToPhotos: "Salva nelle Foto",
     menu: "Menu", whatsNew: "Novità", guide: "Guida", about: "Informazioni", sourceCode: "Codice sorgente su GitHub", webApp: "App web",
     aboutText: "App gratuita e open source per rivedere le battaglie al rallentatore. Il codice, le versioni Android e le segnalazioni sono sul repository GitHub.",
@@ -45,7 +45,7 @@ const STR = {
     photo: "Frame photo", photoFail: "Could not create the photo",
     savedGalleryVideo: "Video saved to Download: you'll find it in the Gallery", savedGalleryPhoto: "Photo saved to Download: you'll find it in the Gallery",
     savedVideo: "Video saved to downloads", savedPhoto: "Photo saved to downloads",
-    trailsTitle: "Save the trails?", trailsText: "The paths of the tops in the last video are ready. Save the picture to the Gallery?", trailsSave: "Save", trailsDiscard: "Don't save",
+    trailsTitle: "Save the trails?", trailsSave: "Save", trailsDiscard: "Don't save",
     readyVideo: "Video ready", readyPhoto: "Photo ready", saveToPhotos: "Save to Photos",
     menu: "Menu", whatsNew: "What's new", guide: "Guide", about: "About", sourceCode: "Source code on GitHub", webApp: "Web app",
     aboutText: "Free, open-source app to review battles in slow motion. Source code, Android releases and issues are on the GitHub repository.",
@@ -84,9 +84,17 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 // Shown once after an update. Add the new version on top at every release of the web app.
 const NEWS = [
+  { version: "1.4.1", it: [
+    "Il conto alla rovescia parte 1,5 secondi dopo il tocco su registra e i movimenti sono controllati da 0,8 secondi dopo il tocco.",
+    "Le tracce delle due trottole (mai più di due) compaiono a fine video in un riquadro in basso a destra, dove scegli se salvarle. Le tracce sono facoltative, dal menu.",
+    "La condivisione usa sempre l'audio dell'ambiente."],
+    en: [
+    "The countdown starts 1.5 seconds after you tap record, and movement is watched from 0.8 seconds after the tap.",
+    "The trails of the two tops (never more than two) appear at the end of the video in a box at the bottom right, where you choose whether to save them. Trails are optional, from the menu.",
+    "Sharing always uses the ambient audio."] },
   { version: "1.4.0", it: [
     "Al termine di ogni video l'app disegna un'immagine dell'arena con il percorso di ogni trottola, ognuno di un colore diverso.",
     "Quando avvii una nuova registrazione ti chiede se salvare l'immagine nella Galleria."],

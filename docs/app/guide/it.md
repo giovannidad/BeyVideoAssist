@@ -13,7 +13,7 @@
 Serve a controllare se il lancio è regolare.
 
 - Attiva **Modalità assistita** e punta il rettangolo sull'arena. Tieni fermo il telefono e le mani fuori dal rettangolo.
-- Tocca registra: parte il conto alla rovescia «3, 2, 1, Pronti, Lancio!».
+- Tocca registra: dopo un secondo e mezzo parte il conto alla rovescia «3, 2, 1, Pronti, Lancio!». L'app controlla i movimenti già da 0,8 secondi dopo il tocco.
 - Il distacco della trottola deve avvenire **tra la L e la O di «Lancio»**.
 - Se la trottola parte prima o dopo, compare un contorno rosso con «Partenza anticipata!» o «Partenza in ritardo!».
 
@@ -60,7 +60,7 @@ L'app è un aiuto per l'arbitro: la decisione resta sua.
 
 ## Le tracce delle trottole
 
-Mentre registri, l'app segue ciò che si muove nell'arena (in ogni modalità). Quando il video finisce disegna un'**immagine statica dell'arena con il percorso di ogni trottola**, ognuno di un colore diverso: un anello segna dove parte il percorso, un punto dove finisce. Quando avvii la **registrazione successiva** l'app mostra l'immagine e chiede se **salvarla in galleria**. Mani e lanciatore sono più grandi di una trottola e vengono ignorati, ma riflessi o una trottola che si ferma possono dare percorsi in più o interrotti.
+Mentre registri, l'app segue ciò che si muove nell'arena (in ogni modalità), a partire da 0,8 secondi dopo il tocco su registra. Quando il video finisce disegna un'**immagine statica dell'arena con i percorsi delle due trottole**, uno rosso e uno azzurro: un anello segna dove parte il percorso, un punto dove finisce. L'immagine compare in un **riquadro in basso a destra** sopra il video, e tu scegli se **salvarla in galleria** o no. Le tracce sono **facoltative**: si attivano o si spengono con «Tracce dei bey» nel menu con i tre puntini. Mani e lanciatore sono più grandi di una trottola e vengono ignorati, ma riflessi o una trottola che si ferma possono dare percorsi in più o interrotti.
 
 ## Impostazioni
 
@@ -68,7 +68,7 @@ Sono tutte nel menu con i tre puntini.
 
 - **Altezza dell'area controllata**: tre altezze pronte, oppure una tua trascinando il bordo in alto e quello in basso.
 - **Tolleranza al movimento**: se hai falsi allarmi scegli una tolleranza più alta, se un lancio non viene visto sceglila più bassa. Con «Personalizzata» imposti la sensibilità da 1 a 100.
-- **Audio dei video assistiti**: solo il conto alla rovescia, solo l'audio dell'ambiente o entrambi. Vale anche per la condivisione. Nella web app il conto alla rovescia del video è fatto di bip.
+- **Audio dei video assistiti**: solo il conto alla rovescia, solo l'audio dell'ambiente o entrambi. La condivisione sui social usa sempre l'audio dell'ambiente. Nella web app il conto alla rovescia del video è fatto di bip.
 - **Fotogrammi al secondo** e **durata massima** della registrazione.
 
 ## Video aperti dal telefono

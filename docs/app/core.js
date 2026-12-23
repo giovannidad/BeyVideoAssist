@@ -427,7 +427,7 @@ class TrailTracker {
   static DELTA = 24; static STEP = 12; static MIN_ACTIVE = 3; static FAST = 0.05; static SLOW = 0.004; static LIGHT_CHANGE = 0.35;
   static MIN_AREA = 0.0004; static MAX_AREA = 0.06; static JOIN = 0.07; static MAX_BLOBS = 4;
   static GATE = 0.15; static LOST_GATE = 0.25; static LIVE_MS = 500; static LOST_MS = 1500;
-  static MAX_LIVE = 2; static MAX_TRAILS = 8; static MIN_POINTS = 6; static MIN_LENGTH = 0.15; static MAX_SHOWN = 4;
+  static MAX_LIVE = 2; static MAX_TRAILS = 8; static MIN_POINTS = 6; static MIN_LENGTH = 0.15; static MAX_SHOWN = 2; // two bladers: never more than two paths
 
   // `inside(x, y)` says which points of the frame (fractions) are watched.
   constructor(size, inside) {

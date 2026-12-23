@@ -65,8 +65,10 @@ private const val SNAPSHOT_SIZE = 96
 private const val PREVIEW_LATENCY_MS = 60L
 /** A top is seen when it reaches the stadium, this long (about) after it left the launcher. */
 private const val FLIGHT_MS = 120L
-/** The camera adjusts exposure when recording starts: do not look for motion yet. */
-private const val SETTLE_MS = 500L
+/** The camera adjusts exposure when recording starts: motion is looked for only from this long after the button is pressed. */
+const val DETECT_AFTER_MS = 800L
+/** The countdown starts this long after the record button is pressed. */
+const val COUNTDOWN_AFTER_MS = 1500L
 
 /** The rectangle the user points at the stadium, or the rail found. Fills the same box as the camera preview. */
 @Composable
@@ -175,34 +177,40 @@ fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<S
         val detector = LaunchDetector(SNAPSHOT_SIZE, watched, sensitivity)
         val bitmap = Bitmap.createBitmap(SNAPSHOT_SIZE, SNAPSHOT_SIZE, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(SNAPSHOT_SIZE * SNAPSHOT_SIZE)
-        countdown.play()
-        val start = SystemClock.elapsedRealtime()
-        log.countdownStartedAt = start
+        // Times are counted from the press of the button; the countdown starts COUNTDOWN_AFTER_MS later.
+        val pressed = SystemClock.elapsedRealtime()
+        var played = false
         try {
             while (true) {
-                elapsed = SystemClock.elapsedRealtime() - start
-                if (elapsed >= SETTLE_MS && preview != null && preview.holder.surface.isValid) {
+                val sincePress = SystemClock.elapsedRealtime() - pressed
+                elapsed = sincePress - COUNTDOWN_AFTER_MS
+                if (!played && elapsed >= 0) {
+                    played = true
+                    log.countdownStartedAt = SystemClock.elapsedRealtime()
+                    countdown.play()
+                }
+                if (sincePress >= DETECT_AFTER_MS && preview != null && preview.holder.surface.isValid) {
                     if (copy(preview, bitmap)) {
                         bitmap.getPixels(pixels, 0, SNAPSHOT_SIZE, 0, 0, SNAPSHOT_SIZE, SNAPSHOT_SIZE)
                         for (i in pixels.indices) {
                             val p = pixels[i]
                             pixels[i] = (((p shr 16) and 255) * 3 + ((p shr 8) and 255) * 6 + (p and 255)) / 10
                         }
-                        val at = SystemClock.elapsedRealtime() - start - PREVIEW_LATENCY_MS - FLIGHT_MS // when the top left the launcher
+                        val at = sincePress - PREVIEW_LATENCY_MS - FLIGHT_MS // when the top left the launcher, from the press
                         detector.add(pixels, at)
                         for (track in detector.tracks) {
                             val onset = track.onsetMs ?: continue
-                            if (track.side !in verdicts) verdicts = verdicts + (track.side to countdown.window.judge(onset))
+                            if (track.side !in verdicts) verdicts = verdicts + (track.side to countdown.window.judge(onset - COUNTDOWN_AFTER_MS))
                         }
                         while (log.movements.size < detector.moves.size) {
                             val move = detector.moves[log.movements.size]
-                            val kind = if (!move.first) BookmarkKind.MOTION else when (countdown.window.judge(move.timeMs)) {
+                            val kind = if (!move.first) BookmarkKind.MOTION else when (countdown.window.judge(move.timeMs - COUNTDOWN_AFTER_MS)) {
                                 Verdict.EARLY -> BookmarkKind.EARLY
                                 Verdict.ON_TIME -> BookmarkKind.ON_TIME
                                 Verdict.LATE -> BookmarkKind.LATE
                             }
                             // The bookmark is where the movement is seen in the video, so without the flight time.
-                            log.movements.add(Bookmark(start + move.timeMs + FLIGHT_MS, kind, move.side))
+                            log.movements.add(Bookmark(pressed + move.timeMs + FLIGHT_MS, kind, move.side))
                         }
                     }
                 }
@@ -216,6 +224,7 @@ fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<S
     Box(Modifier.fillMaxSize()) {
         val step = (elapsed / CountdownAudio.STEP_MS).toInt()
         val word = when {
+            elapsed < 0 -> null
             step < words.lastIndex -> words[step]
             elapsed < countdown.window.endMs + 900 -> words.last()
             else -> null

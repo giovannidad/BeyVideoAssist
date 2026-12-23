@@ -148,7 +148,16 @@ a.big { text-decoration: none; }
 .menu-item.setting small { color: var(--muted); font-size: 13px; }
 .modal { position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 16px; }
 .modal .save-card { max-height: 100%; overflow-y: auto; }
-#trailsView canvas { max-width: 100%; max-height: 52vh; border-radius: 8px; display: block; margin: 0 auto; }
+.trails-card {
+  position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; width: 190px;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px;
+  background: rgba(0, 0, 0, .78); color: #fff; font-size: 13px; text-align: center;
+}
+.trails-card[hidden] { display: none; }
+.trails-card .row { display: flex; justify-content: space-between; }
+.trails-card .text-btn { color: #fff; font-size: 12px; }
+.trails-card .text-btn.strong { color: #69f0ae; }
+#trailsView canvas { max-width: 100%; max-height: 200px; border-radius: 8px; display: block; margin: 0 auto; }
 #pickerList { display: flex; flex-direction: column; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 13px 4px; text-align: left; font-weight: 400; border-radius: 10px; }
 .pick::before { content: ""; width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--muted); }

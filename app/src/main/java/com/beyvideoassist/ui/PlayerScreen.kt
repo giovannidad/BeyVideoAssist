@@ -111,6 +111,10 @@ import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import com.beyvideoassist.R
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.heightIn
+import android.graphics.Bitmap
+import com.beyvideoassist.assist.PendingTrails
 import com.beyvideoassist.SocialExport
 import com.beyvideoassist.VideoFiles
 import com.beyvideoassist.player.FrameSeeker
@@ -257,11 +261,12 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
             Toast.makeText(context, if (ok) savedMsg else failedMsg, Toast.LENGTH_SHORT).show()
         }
     }
+    // The paths of the tops of this video, if they were followed: offered until saved or discarded.
+    var trailsShown by remember(file) { mutableStateOf(true) }
     // Share: a copy at the size social networks want; the original if the phone cannot convert it.
     var shareJob by remember { mutableStateOf<Job?>(null) }
     var shareProgress by remember { mutableIntStateOf(0) }
     val shareFallbackMsg = stringResource(R.string.share_original)
-    val shareAudioFailedMsg = stringResource(R.string.share_audio_failed)
     fun share() {
         if (shareJob != null || !audioReady) return
         player.pause()
@@ -269,17 +274,12 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
         shareJob = scope.launch {
             try {
                 val out = try {
-                    val soundtrack = info?.let { AudioRender.soundtrack(file, it, audioChoice) }
-                    SocialExport.export(context, file, fps, soundtrack) { shareProgress = it }
+                    // Social copies always keep the ambient audio, whatever is chosen for playback.
+                    SocialExport.export(context, file, fps, null) { shareProgress = it }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e("PlayerScreen", "social export failed", e)
-                    // The original file has the microphone's audio: never send it in place of another choice.
-                    if (info != null && audioChoice != AudioChoice.AMBIENT) {
-                        Toast.makeText(context, shareAudioFailedMsg, Toast.LENGTH_LONG).show()
-                        return@launch
-                    }
                     Toast.makeText(context, shareFallbackMsg, Toast.LENGTH_LONG).show()
                     file
                 }
@@ -325,163 +325,180 @@ fun PlayerScreen(file: File, fps: Int, onNewVideo: () -> Unit, onAbout: () -> Un
         RecordingSettings.setAudioChoice(context, audioChoice)
     }
 
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        // ---------------- top bar
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = { player.pause(); onNewVideo() }) {
-                Icon(painterResource(R.drawable.ic_videocam), contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.new_video))
-            }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { savePhoto() }) {
-                Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = stringResource(R.string.photo))
-            }
-            IconButton(onClick = { save() }) {
-                Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.save))
-            }
-            IconButton(onClick = { share() }) {
-                Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share))
-            }
-            OverflowMenu(
-                onAbout = onAbout,
-                onOpen = { player.pause() },
-                settings = if (info == null) emptyList() else listOf(
-                    MenuSetting(
-                        title = stringResource(R.string.audio_title),
-                        value = audioNames[audioChoice.ordinal],
-                        options = audioNames,
-                        selected = audioChoice.ordinal,
-                        onSelect = { selectAudio(it) },
-                    ),
-                ),
-            )
-        }
-
-        // ---------------- video with pinch zoom
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            ZoomableVideo(
-                player = player,
-                aspect = aspect,
-                onTexture = { textureView[0] = it },
-                onTap = { togglePlay() },
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (info != null) {
-                AudioChip(
-                    names = audioNames,
-                    selected = audioChoice.ordinal,
-                    label = if (audioReady) audioNames[audioChoice.ordinal] else stringResource(R.string.audio_preparing),
-                    onSelect = { selectAudio(it) },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                )
-            }
-        }
-        if (failed) {
-            Text(
-                stringResource(R.string.video_error), color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(8.dp),
-            )
-        }
-
-        // ---------------- time + slider
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
-            Text(formatTime(positionMs), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
-            Spacer(Modifier.weight(1f))
-            Text(
-                "#${(positionMs / frameMs).roundToLong()} · $fps fps",
-                fontFamily = FontFamily.Monospace, fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.weight(1f))
-            Text(formatTime(durationMs), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
-        }
-        info?.launch?.let { if (it.first < durationMs) LaunchBar(it, durationMs, positionMs) }
-        if (info != null && info.bookmarks.isNotEmpty()) {
-            BookmarkBar(info.bookmarks, durationMs, positionMs) {
-                player.pause()
-                seeker.seekTo(it.timeMs.coerceAtMost(durationMs))
-            }
-        }
-        Slider(
-            value = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
-            onValueChange = {
-                player.pause()
-                seeker.seekTo((it * durationMs).toLong())
-            },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(32.dp)
-                .drawWithContent {
-                    drawContent()
-                    val launch = info?.launch
-                    if (launch != null && durationMs > 0 && launch.first < durationMs) {
-                        val left = 2.dp.toPx() // half the thumb: where the track begins
-                        for (ms in listOf(launch.first, launch.last)) {
-                            val x = left + (size.width - 2 * left) * ms.coerceIn(0, durationMs) / durationMs
-                            drawLine(Color(0xFF2E9E44), Offset(x, 5.dp.toPx()), Offset(x, size.height - 5.dp.toPx()), 2.5.dp.toPx(), StrokeCap.Round)
-                        }
-                    }
-                },
-        )
-
-        // ---------------- speeds (tap = play at that speed)
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            SPEEDS.forEach { s ->
-                FilterChip(
-                    selected = speed == s,
-                    onClick = { play(s) },
-                    label = { Text(speedLabel(s), fontSize = 12.sp, maxLines = 1) },
-                    colors = FilterChipDefaults.filterChipColors(),
-                    modifier = Modifier.padding(horizontal = 1.dp),
-                )
-            }
-        }
-
-        // ---------------- jog wheel with frame buttons and play/pause in the middle
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            IconButton(onClick = { stepFrames(-1) }, modifier = Modifier.size(56.dp)) {
-                Icon(
-                    painterResource(R.drawable.ic_chevron_left),
-                    contentDescription = stringResource(R.string.prev_frame),
-                    modifier = Modifier.size(40.dp),
-                )
-            }
-            JogWheel(
-                modifier = Modifier.size(200.dp),
-                onTouchStart = { player.pause() },
-                onStep = { stepFrames(it) },
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            // ---------------- top bar
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledIconButton(
-                    onClick = { togglePlay() },
-                    modifier = Modifier.size(72.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledIconButtonColors(),
-                ) {
+                TextButton(onClick = { player.pause(); onNewVideo() }) {
+                    Icon(painterResource(R.drawable.ic_videocam), contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.new_video))
+                }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { savePhoto() }) {
+                    Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = stringResource(R.string.photo))
+                }
+                IconButton(onClick = { save() }) {
+                    Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.save))
+                }
+                IconButton(onClick = { share() }) {
+                    Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share))
+                }
+                OverflowMenu(
+                    onAbout = onAbout,
+                    onOpen = { player.pause() },
+                    settings = if (info == null) emptyList() else listOf(
+                        MenuSetting(
+                            title = stringResource(R.string.audio_title),
+                            value = audioNames[audioChoice.ordinal],
+                            options = audioNames,
+                            selected = audioChoice.ordinal,
+                            onSelect = { selectAudio(it) },
+                        ),
+                    ),
+                )
+            }
+
+            // ---------------- video with pinch zoom
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                ZoomableVideo(
+                    player = player,
+                    aspect = aspect,
+                    onTexture = { textureView[0] = it },
+                    onTap = { togglePlay() },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (info != null) {
+                    AudioChip(
+                        names = audioNames,
+                        selected = audioChoice.ordinal,
+                        label = if (audioReady) audioNames[audioChoice.ordinal] else stringResource(R.string.audio_preparing),
+                        onSelect = { selectAudio(it) },
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                    )
+                }
+            }
+            if (failed) {
+                Text(
+                    stringResource(R.string.video_error), color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(8.dp),
+                )
+            }
+
+            // ---------------- time + slider
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+                Text(formatTime(positionMs), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "#${(positionMs / frameMs).roundToLong()} · $fps fps",
+                    fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(formatTime(durationMs), fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+            }
+            info?.launch?.let { if (it.first < durationMs) LaunchBar(it, durationMs, positionMs) }
+            if (info != null && info.bookmarks.isNotEmpty()) {
+                BookmarkBar(info.bookmarks, durationMs, positionMs) {
+                    player.pause()
+                    seeker.seekTo(it.timeMs.coerceAtMost(durationMs))
+                }
+            }
+            Slider(
+                value = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
+                onValueChange = {
+                    player.pause()
+                    seeker.seekTo((it * durationMs).toLong())
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(32.dp)
+                    .drawWithContent {
+                        drawContent()
+                        val launch = info?.launch
+                        if (launch != null && durationMs > 0 && launch.first < durationMs) {
+                            val left = 2.dp.toPx() // half the thumb: where the track begins
+                            for (ms in listOf(launch.first, launch.last)) {
+                                val x = left + (size.width - 2 * left) * ms.coerceIn(0, durationMs) / durationMs
+                                drawLine(Color(0xFF2E9E44), Offset(x, 5.dp.toPx()), Offset(x, size.height - 5.dp.toPx()), 2.5.dp.toPx(), StrokeCap.Round)
+                            }
+                        }
+                    },
+            )
+
+            // ---------------- speeds (tap = play at that speed)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                SPEEDS.forEach { s ->
+                    FilterChip(
+                        selected = speed == s,
+                        onClick = { play(s) },
+                        label = { Text(speedLabel(s), fontSize = 12.sp, maxLines = 1) },
+                        colors = FilterChipDefaults.filterChipColors(),
+                        modifier = Modifier.padding(horizontal = 1.dp),
+                    )
+                }
+            }
+
+            // ---------------- jog wheel with frame buttons and play/pause in the middle
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                IconButton(onClick = { stepFrames(-1) }, modifier = Modifier.size(56.dp)) {
                     Icon(
-                        painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                        contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                        painterResource(R.drawable.ic_chevron_left),
+                        contentDescription = stringResource(R.string.prev_frame),
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+                JogWheel(
+                    modifier = Modifier.size(200.dp),
+                    onTouchStart = { player.pause() },
+                    onStep = { stepFrames(it) },
+                ) {
+                    FilledIconButton(
+                        onClick = { togglePlay() },
+                        modifier = Modifier.size(72.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledIconButtonColors(),
+                    ) {
+                        Icon(
+                            painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                            contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                            modifier = Modifier.size(40.dp),
+                        )
+                    }
+                }
+                IconButton(onClick = { stepFrames(1) }, modifier = Modifier.size(56.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = stringResource(R.string.next_frame),
                         modifier = Modifier.size(40.dp),
                     )
                 }
             }
-            IconButton(onClick = { stepFrames(1) }, modifier = Modifier.size(56.dp)) {
-                Icon(
-                    painterResource(R.drawable.ic_chevron_right),
-                    contentDescription = stringResource(R.string.next_frame),
-                    modifier = Modifier.size(40.dp),
-                )
-            }
+            Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(8.dp))
+        TrailsCard(
+            file, Modifier.align(Alignment.BottomEnd).systemBarsPadding().padding(end = 12.dp, bottom = 12.dp),
+            onSave = { image, name ->
+                withWritePermission {
+                    scope.launch {
+                        val ok = VideoFiles.savePhoto(context, image, name)
+                        Toast.makeText(context, if (ok) photoSavedMsg else photoFailedMsg, Toast.LENGTH_SHORT).show()
+                        PendingTrails.clear()
+                        trailsShown = false
+                    }
+                }
+            },
+            onDiscard = { PendingTrails.clear(); trailsShown = false },
+            shown = trailsShown,
+        )
     }
 }
 
@@ -655,5 +672,28 @@ private fun ZoomableVideo(
                     translationY = offset.y
                 },
         )
+    }
+}
+
+
+/** The picture of the paths of the tops, small, over the bottom right of the player, with the choice to save it or not. */
+@Composable
+private fun TrailsCard(video: File, modifier: Modifier, onSave: (Bitmap, String) -> Unit, onDiscard: () -> Unit, shown: Boolean) {
+    val image = PendingTrails.bitmap
+    if (!shown || image == null || !PendingTrails.name.startsWith(video.nameWithoutExtension)) return
+    Column(
+        modifier.width(190.dp).clip(RoundedCornerShape(14.dp)).background(Color.Black.copy(alpha = 0.78f)).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.trails_title), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        androidx.compose.foundation.Image(
+            image.asImageBitmap(), contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).clip(RoundedCornerShape(8.dp)),
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = onDiscard) { Text(stringResource(R.string.trails_discard), color = Color.White, fontSize = 12.sp) }
+            TextButton(onClick = { onSave(image, PendingTrails.name) }) { Text(stringResource(R.string.trails_save), color = Color(0xFF69F0AE), fontSize = 12.sp) }
+        }
     }
 }

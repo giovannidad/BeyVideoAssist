@@ -259,7 +259,7 @@ private fun CameraContent(
     // The paths of the tops, followed while recording; the picture of the arena they are drawn on.
     var tracker by remember { mutableStateOf<TrailTracker?>(null) }
     var trailBackground by remember { mutableStateOf<Bitmap?>(null) }
-    var askTrails by remember { mutableStateOf(false) }
+    var trailsOn by remember { mutableStateOf(RecordingSettings.trails(context)) }
     val errorFormat = stringResource(R.string.camera_error)
     val stuckMsg = stringResource(R.string.camera_stuck)
     val recordFailedMsg = stringResource(R.string.record_failed)
@@ -297,8 +297,9 @@ private fun CameraContent(
                 val active = countdown
                 val videoStart = r.videoStartedAt()
                 if (assisted && active != null && videoStart != null) assistLog.save(f, videoStart, active)
-                // The picture of the paths is kept until the next recording, when the user is asked about it.
-                val followed = tracker
+                // The picture of the paths is kept for the player, which offers to save it.
+                PendingTrails.clear()
+                val followed = if (trailsOn) tracker else null
                 val base = trailBackground
                 if (followed != null && base != null) {
                     val trails = followed.trails()
@@ -356,7 +357,6 @@ private fun CameraContent(
         // Record only when everything is in order.
         if (!ready || !resumed || recording || finishing || surface?.isValid != true) return
         if (editing != null || (assisted && countdown == null)) return
-        if (PendingTrails.bitmap != null) { askTrails = true; return } // save the last video's paths first, or not
         if (!checkResources()) return
         startedAt = SystemClock.elapsedRealtime()
         assistLog.reset()
@@ -365,9 +365,9 @@ private fun CameraContent(
         r.startRecording(listener)
     }
 
-    // Follows the tops while recording, in every mode.
+    // Follows the tops while recording, in every mode, if the user wants their paths.
     LaunchedEffect(recording) {
-        if (!recording) return@LaunchedEffect
+        if (!recording || !trailsOn) return@LaunchedEffect
         val follower = TrailTracker(TRAIL_SNAPSHOT, arena ?: if (assisted) area else Everywhere)
         tracker = follower
         trailBackground = null
@@ -378,7 +378,7 @@ private fun CameraContent(
             delay(TRAIL_EVERY_MS)
             val view = preview
             val now = SystemClock.elapsedRealtime() - begin
-            if (view == null || !view.holder.surface.isValid || now < TRAIL_SETTLE_MS) continue
+            if (view == null || !view.holder.surface.isValid || now < DETECT_AFTER_MS) continue
             if (trailBackground == null && view.width > 0) {
                 val picture = Bitmap.createBitmap(TRAIL_PICTURE_WIDTH, TRAIL_PICTURE_WIDTH * view.height / view.width, Bitmap.Config.ARGB_8888)
                 if (copy(view, picture)) trailBackground = picture
@@ -391,58 +391,6 @@ private fun CameraContent(
                 }
                 follower.add(pixels, now)
             }
-        }
-    }
-
-    // Writing to the gallery needs a permission only before Android 10.
-    var pendingWrite by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val trailsSavedMsg = stringResource(R.string.photo_saved)
-    val trailsFailedMsg = stringResource(R.string.photo_failed)
-    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) pendingWrite?.invoke() else Toast.makeText(context, trailsFailedMsg, Toast.LENGTH_SHORT).show()
-        pendingWrite = null
-    }
-    fun saveTrails() {
-        val image = PendingTrails.bitmap ?: return
-        val name = PendingTrails.name
-        val save = {
-            scope.launch {
-                val ok = VideoFiles.savePhoto(context, image, name)
-                Toast.makeText(context, if (ok) trailsSavedMsg else trailsFailedMsg, Toast.LENGTH_SHORT).show()
-                PendingTrails.clear()
-                askTrails = false
-                start()
-            }
-            Unit
-        }
-        val perm = VideoFiles.legacyWritePermission
-        if (perm != null && ContextCompat.checkSelfPermission(context, perm) != PackageManager.PERMISSION_GRANTED) {
-            pendingWrite = { save() }
-            permLauncher.launch(perm)
-        } else save()
-    }
-    if (askTrails) {
-        PendingTrails.bitmap?.let { image ->
-            AlertDialog(
-                onDismissRequest = { askTrails = false },
-                title = { Text(stringResource(R.string.trails_title)) },
-                text = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Image(
-                            image.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit,
-                            modifier = Modifier.heightIn(max = 340.dp),
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.trails_text))
-                    }
-                },
-                confirmButton = { TextButton(onClick = { saveTrails() }) { Text(stringResource(R.string.trails_save)) } },
-                dismissButton = {
-                    TextButton(onClick = { PendingTrails.clear(); askTrails = false; start() }) {
-                        Text(stringResource(R.string.trails_discard))
-                    }
-                },
-            )
         }
     }
 
@@ -598,6 +546,13 @@ private fun CameraContent(
                             },
                         ),
                         MenuSetting(
+                            title = stringResource(R.string.trails_option),
+                            value = stringResource(if (trailsOn) R.string.yes else R.string.no),
+                            options = listOf(stringResource(R.string.no), stringResource(R.string.yes)),
+                            selected = if (trailsOn) 1 else 0,
+                            onSelect = { trailsOn = it == 1; RecordingSettings.setTrails(context, trailsOn) },
+                        ),
+                        MenuSetting(
                             title = stringResource(R.string.fps_title),
                             value = stringResource(R.string.capture_info, config.fps, config.size.width, config.size.height),
                             options = options.map { stringResource(R.string.capture_info, it.fps, it.size.width, it.size.height) },
@@ -743,7 +698,6 @@ private fun CameraContent(
 private const val ARENA_SNAPSHOT = 128
 private const val TRAIL_SNAPSHOT = 128
 private const val TRAIL_EVERY_MS = 60L
-private const val TRAIL_SETTLE_MS = 500L
 private const val TRAIL_PICTURE_WIDTH = 540
 
 internal fun formatTime(ms: Long): String {

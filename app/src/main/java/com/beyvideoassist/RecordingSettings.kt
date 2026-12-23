@@ -45,6 +45,10 @@ object RecordingSettings {
         AudioChoice.entries.firstOrNull { it.name == prefs(context).getString("audio", null) } ?: AudioChoice.COUNTDOWN
     fun setAudioChoice(context: Context, choice: AudioChoice) = prefs(context).edit().putString("audio", choice.name).apply()
 
+    /** Whether the paths of the tops are followed and offered after a recording. */
+    fun trails(context: Context): Boolean = prefs(context).getBoolean("trails", true)
+    fun setTrails(context: Context, on: Boolean) = prefs(context).edit().putBoolean("trails", on).apply()
+
     fun maxSeconds(context: Context): Int =
         prefs(context).getInt("seconds", DEFAULT_SECONDS).takeIf { it in DURATIONS } ?: DEFAULT_SECONDS
     fun setMaxSeconds(context: Context, seconds: Int) = prefs(context).edit().putInt("seconds", seconds).apply()

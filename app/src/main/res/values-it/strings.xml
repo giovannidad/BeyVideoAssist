@@ -27,7 +27,7 @@
     <string name="photo">Foto del fotogramma</string>
     <string name="photo_saved">Foto salvata in Pictures/BeyVideoAssist</string>
     <string name="trails_title">Salvare le tracce?</string>
-    <string name="trails_text">I percorsi delle trottole nell\'ultimo video sono pronti. Salvare l\'immagine in galleria?</string>
+    <string name="trails_option">Tracce dei bey</string>
     <string name="trails_save">Salva</string>
     <string name="trails_discard">Non salvare</string>
     <string name="photo_failed">Impossibile salvare la foto</string>
@@ -97,7 +97,6 @@
     </string-array>
     <string name="audio_preparing">Preparo l\'audio…</string>
     <string name="audio_failed">Non è stato possibile preparare l\'audio scelto: stai sentendo l\'audio originale.</string>
-    <string name="share_audio_failed">Non è stato possibile preparare il video con l\'audio scelto, quindi non è stato condiviso. Per condividerlo così com\'è stato registrato scegli «Solo ambiente».</string>
     <string name="bookmarks">Segnalibri del movimento</string>
     <string name="assisted_title">Modalità assistita</string>
     <string name="yes">Sì</string>
@@ -149,6 +148,11 @@
         <item>1</item>
         <item>Pronti</item>
         <item>Lancio!</item>
+    </string-array>
+    <string-array name="whats_new_1_4_1">
+        <item>Il conto alla rovescia parte 1,5 secondi dopo il tocco su registra e i movimenti sono controllati da 0,8 secondi dopo il tocco.</item>
+        <item>Le tracce delle due trottole (mai più di due) compaiono a fine video in un riquadro in basso a destra, dove scegli se salvarle. Le tracce sono facoltative, dal menu.</item>
+        <item>La condivisione sui social usa sempre l\'audio dell\'ambiente.</item>
     </string-array>
     <string-array name="whats_new_1_4_0">
         <item>Al termine di ogni video l\'app disegna un\'immagine dell\'arena con il percorso di ogni trottola, ognuno di un colore diverso.</item>

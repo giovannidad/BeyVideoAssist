@@ -13,7 +13,7 @@
 It helps you check whether a launch is valid.
 
 - Turn on **Assisted mode** and point the rectangle at the stadium. Keep the phone still and your hands outside the rectangle.
-- Tap record: the countdown "3, 2, 1, Ready, Launch!" starts.
+- Tap record: a second and a half later the countdown "3, 2, 1, Ready, Launch!" starts. The app watches for movement from 0.8 seconds after the tap.
 - The top must leave the launcher **between the start and the end of the word "Launch"**.
 - If the top leaves before or after it, a red frame appears with "Too early!" or "Too late!".
 
@@ -60,7 +60,7 @@ The app is an aid for the referee: the decision is still theirs.
 
 ## Trails of the tops
 
-While you record, the app follows what moves in the arena (in every mode). When the video ends it draws a still **image of the arena with the path of each top**, each in a different colour: a ring marks where a path starts, a dot where it ends. When you start the **next recording** the app shows the image and asks whether to **save it to the gallery**. Hands and the launcher are bigger than a top and are skipped, but reflections or a top that stops may give extra or broken paths.
+While you record, the app follows what moves in the arena (in every mode), from 0.8 seconds after you tap record. When the video ends it draws a still **image of the arena with the paths of the two tops**, one red and one blue: a ring marks where a path starts, a dot where it ends. The image appears in a **box at the bottom right** over the video, and you choose whether to **save it to the gallery**. Trails are **optional**: turn them on or off with “Bey trails” in the three-dot menu. Hands and the launcher are bigger than a top and are skipped, but reflections or a top that stops may give extra or broken paths.
 
 ## Settings
 
@@ -68,7 +68,7 @@ They are all in the three-dot menu.
 
 - **Height of the watched area**: three ready-made heights, or your own by dragging the top and bottom edges.
 - **Motion tolerance**: if you get false alarms choose a higher tolerance, if a launch is missed choose a lower one. With "Custom" you set the sensitivity from 1 to 100.
-- **Audio of assisted videos**: the countdown only, the ambient audio only, or both. It also applies to sharing. In the web app the countdown in the video is made of beeps.
+- **Audio of assisted videos**: the countdown only, the ambient audio only, or both. Sharing on social networks always uses the ambient audio. In the web app the countdown in the video is made of beeps.
 - **Frames per second** and **maximum length** of the recording.
 
 ## Videos opened from the phone

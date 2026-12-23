@@ -28,7 +28,7 @@
     <string name="photo">Frame photo</string>
     <string name="photo_saved">Photo saved to Pictures/BeyVideoAssist</string>
     <string name="trails_title">Save the trails?</string>
-    <string name="trails_text">The paths of the tops in the last video are ready. Save the picture to the gallery?</string>
+    <string name="trails_option">Bey trails</string>
     <string name="trails_save">Save</string>
     <string name="trails_discard">Don\'t save</string>
     <string name="photo_failed">Could not save the photo</string>
@@ -98,7 +98,6 @@
     </string-array>
     <string name="audio_preparing">Preparing the audio…</string>
     <string name="audio_failed">The chosen audio could not be prepared: you are hearing the original audio.</string>
-    <string name="share_audio_failed">The video could not be prepared with the chosen audio, so it was not shared. To share it as recorded, choose “Ambient only”.</string>
     <string name="bookmarks">Movement bookmarks</string>
     <string name="assisted_title">Assisted mode</string>
     <string name="yes">On</string>
@@ -150,6 +149,11 @@
         <item>1</item>
         <item>Ready</item>
         <item>Launch!</item>
+    </string-array>
+    <string-array name="whats_new_1_4_1">
+        <item>The countdown starts 1.5 seconds after you press record, and movement is watched from 0.8 seconds after the press.</item>
+        <item>The trails of the two tops (never more than two) appear at the end of the video in a box at the bottom right, where you choose whether to save them. Trails are optional, from the menu.</item>
+        <item>Sharing on social networks now always uses the ambient audio.</item>
     </string-array>
     <string-array name="whats_new_1_4_0">
         <item>At the end of each video the app draws an image of the arena with the path of each top, every path in a different colour.</item>

@@ -38,6 +38,17 @@ class TrailTrackerTest {
         assertTrue(line.points.first().y < line.points.last().y)
     }
 
+    @Test fun neverMoreThanTwoPaths() {
+        val rnd = Random(9)
+        val tracker = TrailTracker(n, Everywhere)
+        tracker.add(frame(rnd), 0)
+        for (k in 1..40) {
+            val t = k * 66L
+            tracker.add(frame(rnd, 0.1f + 0.015f * k to 0.2f, 0.9f - 0.015f * k to 0.5f, 0.1f + 0.012f * k to 0.8f), t)
+        }
+        assertTrue(tracker.trails().size <= 2)
+    }
+
     @Test fun topsInTheFirstPictureLeaveNoGhost() {
         val rnd = Random(6)
         val tracker = TrailTracker(n, Everywhere)
