@@ -150,6 +150,11 @@
         <item>Ready</item>
         <item>Launch!</item>
     </string-array>
+    <string-array name="whats_new_1_4_2">
+        <item>On an early start only the half of the screen that moved first lights up, left or right (also when the rail was not found).</item>
+        <item>If the whole scene moves together (the camera was moved or bumped) the movement is ignored.</item>
+        <item>No \"3\" is shown before the real countdown starts.</item>
+    </string-array>
     <string-array name="whats_new_1_4_1">
         <item>The countdown starts 1.5 seconds after you press record, and movement is watched from 0.8 seconds after the press.</item>
         <item>The trails of the two tops (never more than two) appear at the end of the video in a box at the bottom right, where you choose whether to save them. Trails are optional, from the menu.</item>

@@ -5,6 +5,13 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 *Tutte le modifiche rilevanti del progetto sono riportate qui, in inglese e in italiano.*
 
+## [1.4.2] — 2026-12-23
+- **Early start: only the half that moved first lights up**, left or right, also when the rail was not found (the half is then where most of the movement was).
+  · *Partenza anticipata: si illumina solo la metà che si è mossa per prima, sinistra o destra, anche se la rail non è stata trovata (la metà è allora quella dove c'è stato più movimento).*
+- **Camera movement is ignored**: when the whole scene moves together the change is not taken for a launch.
+  · *I movimenti della videocamera sono ignorati: quando l'intera scena si sposta insieme il cambiamento non è scambiato per un lancio.*
+- No "3" is shown before the real countdown starts. · *Non compare più un «3» prima dell'inizio del vero conto alla rovescia.*
+
 ## [1.4.1] — 2026-12-23
 - **Timing.** The countdown starts 1.5 seconds after the record button is pressed; movement is watched from 0.8 seconds after the press (trails too). A movement before the "L" of "Launch" is an early start.
   · *Tempi. Il conto alla rovescia parte 1,5 secondi dopo il tocco su registra; i movimenti sono controllati da 0,8 secondi dopo il tocco (anche per le tracce). Un movimento prima della «L» di «Lancio» è una partenza anticipata.*

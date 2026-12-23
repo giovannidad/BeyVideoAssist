@@ -347,6 +347,7 @@ const ArenaDetector = {
 // size x size luminance snapshots of the whole frame. With an arena the two halves are followed separately,
 // one blader on each. `moves` has every movement in the order it was seen; `first` marks the launch of a side.
 class LaunchDetector {
+  static SHIFT = 4;
   constructor(size, watched, sensitivity = 50) {
     this.size = size;
     const arena = Arena.is(watched);
@@ -360,7 +361,7 @@ class LaunchDetector {
         const x = (i % size + 0.5) / size, y = (Math.floor(i / size) + 0.5) / size;
         if (inside(x, y) && (side === "any" || (side === "left") === (x < Arena.SPLIT))) { mask[i] = 1; count++; }
       }
-      return { side, mask, watched: count, candidate: -1, lastMotion: null, events: [], onset: null };
+      return { side, mask, watched: count, candidate: -1, candidateSide: side, launchSide: side, lastMotion: null, events: [], onset: null };
     });
     this.minChanged = Math.floor(Sensitivity.minFrameFraction(sensitivity) * size * size);
     this.pixelDelta = Sensitivity.pixelDelta(sensitivity);
@@ -368,23 +369,46 @@ class LaunchDetector {
     this.moves = [];
   }
   get events() { return this.moves.map(m => m.time); }
+  // True when most of the picture moved as one: all of the frame changed, or a good part of it and a small
+  // shift of the old picture explains it. A top, a hand or a launcher change a small part only.
+  cameraMoved(before, now) {
+    const n = this.size, S = LaunchDetector.SHIFT, total = Math.floor(n / 2) ** 2;
+    const changed = (dx, dy) => {
+      let c = 0;
+      for (let y = S; y < n - S; y += 2) for (let x = S; x < n - S; x += 2) {
+        if (Math.abs(now[y * n + x] - before[(y + dy) * n + x + dx]) > this.pixelDelta) c++;
+      }
+      return c;
+    };
+    const still = changed(0, 0);
+    if (still > total * 0.4) return true;
+    if (still < total * 0.12) return false;
+    let best = still;
+    for (let dy = -S; dy <= S; dy++) for (let dx = -S; dx <= S; dx++) if (dx || dy) best = Math.min(best, changed(dx, dy));
+    return best < still * 0.55;
+  }
   add(luma, timeMs) {
     const before = this.previous;
     this.previous = Uint8Array.from(luma);
     if (!before) return;
+    // The whole scene moved (the camera was moved or bumped): nothing in it moved on its own.
+    if (this.cameraMoved(before, luma)) { for (const t of this.tracks) t.candidate = -1; return; }
     for (const t of this.tracks) {
-      let changed = 0;
+      let changed = 0, sumX = 0;
       for (let i = 0; i < luma.length; i++) {
-        if (t.mask[i] && Math.abs(luma[i] - before[i]) > this.pixelDelta) changed++;
+        if (t.mask[i] && Math.abs(luma[i] - before[i]) > this.pixelDelta) { changed++; sumX += i % this.size; }
       }
       if (changed >= this.minChanged && changed <= t.watched * 0.65) {
-        if (t.candidate < 0) t.candidate = timeMs;
-        else {
+        if (t.candidate < 0) {
+          t.candidate = timeMs;
+          // The half of the screen where it moved: the track's own, or where most of the change was.
+          t.candidateSide = t.side !== "any" ? t.side : (sumX / changed + 0.5) / this.size < Arena.SPLIT ? "left" : "right";
+        } else {
           if (t.lastMotion === null || t.candidate - t.lastMotion >= 800) {
-            this.moves.push({ time: t.candidate, side: t.side, first: !t.events.length });
+            this.moves.push({ time: t.candidate, side: t.candidateSide, first: !t.events.length });
             t.events.push(t.candidate);
           }
-          if (t.onset === null) t.onset = t.candidate;
+          if (t.onset === null) { t.onset = t.candidate; t.launchSide = t.candidateSide; }
           t.lastMotion = timeMs;
         }
       } else t.candidate = -1;

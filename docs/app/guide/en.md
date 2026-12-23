@@ -13,7 +13,7 @@
 It helps you check whether a launch is valid.
 
 - Turn on **Assisted mode** and point the rectangle at the stadium. Keep the phone still and your hands outside the rectangle.
-- Tap record: a second and a half later the countdown "3, 2, 1, Ready, Launch!" starts. The app watches for movement from 0.8 seconds after the tap.
+- Tap record: a second and a half later the countdown "3, 2, 1, Ready, Launch!" starts. The app watches for movement from 0.8 seconds after the tap. If the whole scene moves together (you moved or bumped the phone) the movement is ignored. On an early start only the half of the screen that moved first lights up.
 - The top must leave the launcher **between the start and the end of the word "Launch"**.
 - If the top leaves before or after it, a red frame appears with "Too early!" or "Too late!".
 

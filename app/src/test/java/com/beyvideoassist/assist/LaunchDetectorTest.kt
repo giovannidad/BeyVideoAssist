@@ -120,4 +120,33 @@ class LaunchDetectorTest {
         assertEquals(Verdict.ON_TIME, w.judge(4670))
         assertEquals(Verdict.LATE, w.judge(4700))
     }
+
+    /** A picture with texture all over, so that moving the camera changes most of it. */
+    private fun scene(dx: Int = 0, dy: Int = 0, disc: Pair<Int, Int>? = null) = IntArray(n * n) { i ->
+        val x = i % n + dx; val y = i / n + dy
+        var v = 60 + ((x / 4 + y / 4) % 2) * 90 + (x * 7 + y * 13) % 23
+        if (disc != null && (i % n - disc.first) * (i % n - disc.first) + (i / n - disc.second) * (i / n - disc.second) < 49) v = 250
+        v
+    }
+
+    @Test fun movingTheCameraIsNotALaunch() {
+        val d = LaunchDetector(n, LaunchArea.HIGH)
+        d.add(scene(0, 0), 0)
+        for (k in 1..12) assertNull(d.add(scene(k * 3, k * 2), k * 33L))
+    }
+
+    @Test fun aTopOnATexturedSceneIsStillSeen() {
+        val d = LaunchDetector(n, LaunchArea.HIGH)
+        d.add(scene(), 0)
+        d.add(scene(disc = 30 to 48), 33)
+        assertEquals(33L, d.add(scene(disc = 45 to 48), 66))
+    }
+
+    @Test fun theHalfThatMovedIsKnownEvenWithoutTheRail() {
+        val d = LaunchDetector(n, LaunchArea.HIGH)
+        d.add(still(), 0)
+        d.add(top(70, 48), 33)
+        d.add(top(80, 48), 66)
+        assertEquals(Side.RIGHT, d.tracks.single().launchSide)
+    }
 }

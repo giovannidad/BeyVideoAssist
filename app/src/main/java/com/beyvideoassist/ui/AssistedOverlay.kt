@@ -169,7 +169,8 @@ fun AreaEditor(area: LaunchArea, onChange: (LaunchArea) -> Unit, modifier: Modif
  */
 @Composable
 fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<String>, watched: Watched, sensitivity: Int, log: AssistLog) {
-    var elapsed by remember { mutableLongStateOf(0L) }
+    // From the start of the countdown: negative until it starts, so no word is shown before then.
+    var elapsed by remember { mutableLongStateOf(-COUNTDOWN_AFTER_MS) }
     // One verdict for the area, or one for each blader when the rail was found.
     var verdicts by remember { mutableStateOf<Map<Side, Verdict>>(emptyMap()) }
 
@@ -198,9 +199,13 @@ fun AssistedRecording(countdown: Countdown, preview: SurfaceView?, words: List<S
                         }
                         val at = sincePress - PREVIEW_LATENCY_MS - FLIGHT_MS // when the top left the launcher, from the press
                         detector.add(pixels, at)
-                        for (track in detector.tracks) {
+                        // Oldest movement first: of two early starts only the one that moved first is shown.
+                        for (track in detector.tracks.sortedBy { it.onsetMs ?: Long.MAX_VALUE }) {
                             val onset = track.onsetMs ?: continue
-                            if (track.side !in verdicts) verdicts = verdicts + (track.side to countdown.window.judge(onset - COUNTDOWN_AFTER_MS))
+                            if (track.launchSide in verdicts) continue
+                            val verdict = countdown.window.judge(onset - COUNTDOWN_AFTER_MS)
+                            if (verdict == Verdict.EARLY && Verdict.EARLY in verdicts.values) continue
+                            verdicts = verdicts + (track.launchSide to verdict)
                         }
                         while (log.movements.size < detector.moves.size) {
                             val move = detector.moves[log.movements.size]

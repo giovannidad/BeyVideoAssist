@@ -13,7 +13,7 @@
 Serve a controllare se il lancio è regolare.
 
 - Attiva **Modalità assistita** e punta il rettangolo sull'arena. Tieni fermo il telefono e le mani fuori dal rettangolo.
-- Tocca registra: dopo un secondo e mezzo parte il conto alla rovescia «3, 2, 1, Pronti, Lancio!». L'app controlla i movimenti già da 0,8 secondi dopo il tocco.
+- Tocca registra: dopo un secondo e mezzo parte il conto alla rovescia «3, 2, 1, Pronti, Lancio!». L'app controlla i movimenti già da 0,8 secondi dopo il tocco. Se la scena si sposta tutta insieme (hai mosso o urtato il telefono) il movimento è ignorato. In caso di partenza anticipata si illumina solo la metà dello schermo che si è mossa per prima.
 - Il distacco della trottola deve avvenire **tra la L e la O di «Lancio»**.
 - Se la trottola parte prima o dopo, compare un contorno rosso con «Partenza anticipata!» o «Partenza in ritardo!».
 

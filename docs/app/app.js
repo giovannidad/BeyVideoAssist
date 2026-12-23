@@ -84,9 +84,17 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
 }
 
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.4.2";
 // Shown once after an update. Add the new version on top at every release of the web app.
 const NEWS = [
+  { version: "1.4.2", it: [
+    "In caso di partenza anticipata si illumina solo la metà dello schermo che si è mossa per prima, sinistra o destra (anche se la rail non è stata trovata).",
+    "Se l'intera scena si sposta insieme (la videocamera è stata mossa o urtata) il movimento viene ignorato.",
+    "Non compare più un «3» prima dell'inizio del vero conto alla rovescia."],
+    en: [
+    "On an early start only the half of the screen that moved first lights up, left or right (also when the rail was not found).",
+    "If the whole scene moves together (the camera was moved or bumped) the movement is ignored.",
+    "No \"3\" is shown before the real countdown starts."] },
   { version: "1.4.1", it: [
     "Il conto alla rovescia parte 1,5 secondi dopo il tocco su registra e i movimenti sono controllati da 0,8 secondi dopo il tocco.",
     "Le tracce delle due trottole (mai più di due) compaiono a fine video in un riquadro in basso a destra, dove scegli se salvarle. Le tracce sono facoltative, dal menu.",

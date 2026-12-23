@@ -425,7 +425,9 @@ const features = (() => {
         let kind = "motion";
         if (move.first) {
           kind = judgeLaunch(move.time - COUNTDOWN_AFTER_MS, r.window);
-          if (kind !== "onTime") showFoul(move.side, T[kind]);
+          // Of two early starts, only the half of the screen that moved first is shown.
+          if (kind === "early" && r.earlyShown) { /* the other half moved first */ }
+          else if (kind !== "onTime") { if (kind === "early") r.earlyShown = true; showFoul(move.side, T[kind]); }
         }
         r.bookmarks.push({ at: press + move.time + FLIGHT_MS, kind, side: move.side });
       }

@@ -149,6 +149,11 @@
         <item>Pronti</item>
         <item>Lancio!</item>
     </string-array>
+    <string-array name="whats_new_1_4_2">
+        <item>In caso di partenza anticipata si illumina solo la metà dello schermo che si è mossa per prima, sinistra o destra (anche se la rail non è stata trovata).</item>
+        <item>Se l\'intera scena si sposta insieme (la videocamera è stata mossa o urtata) il movimento viene ignorato.</item>
+        <item>Non compare più un «3» prima dell\'inizio del vero conto alla rovescia.</item>
+    </string-array>
     <string-array name="whats_new_1_4_1">
         <item>Il conto alla rovescia parte 1,5 secondi dopo il tocco su registra e i movimenti sono controllati da 0,8 secondi dopo il tocco.</item>
         <item>Le tracce delle due trottole (mai più di due) compaiono a fine video in un riquadro in basso a destra, dove scegli se salvarle. Le tracce sono facoltative, dal menu.</item>
